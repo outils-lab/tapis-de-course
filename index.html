@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractionné T900D</title>
+<meta name="claude:search" content="Pilote de séance de fractionné de 20 minutes pour tapis de course connecté en Bluetooth. La page enchaîne échauffement, côtes rapides, récupérations, finish et retour au calme, et envoie vitesse et inclinaison au tapis. Grand chrono façon tableau de stade, frise des segments, bips avant chaque changement, écran maintenu allumé.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: coach de piste, direct, lisible en courant.
+   IDEA: le tableau d'affichage d'un stade + la piste en tartan.
+   PICTURE: le chrono géant du segment et la frise des 20 minutes (hauteur = vitesse).
+   COLOUR/TYPE: tartan rouge-orangé pour l'effort, vert d'eau pour la récup, fond craie ou nuit ; Barlow Condensed pour les chiffres.
+   LAYOUT: une colonne ; chrono, cibles, frise, boutons au pouce, réglages repliés. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#121417);--card:light-dark(#fff,#1c1f23);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5c6168,#9aa1a9);--line:light-dark(#dcd8cf,#2c3036);--run:#e2522b;--rec:#1f8a7e;--warm:light-dark(#c9a227,#d9b23a);--stop:#c8102e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.wrap{max-width:640px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+button{font:600 17px Barlow,sans-serif;min-height:52px;border-radius:12px;border:0;padding:0 18px;cursor:pointer;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--run);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+h1{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.conn{display:flex;gap:8px;flex-wrap:wrap}
+.b-ble{background:#2a5bd7}.b-hr{background:#7a3db8}
+.status{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:21px}
+.status.ok{color:var(--rec)}.status.err{color:var(--stop)}
+.awake{display:inline-block;font-size:13px;margin:6px 0 0;padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mute)}
+.awake.on{background:color-mix(in srgb,var(--rec) 18%,transparent);color:var(--rec)}
+</style>
+<header class="top">
+  <h1>Fractionné 20 min</h1>
+  <div class="conn">
+    <button class="b-ble" id="bConn">Connecter le tapis</button>
+    <button class="b-hr" id="bHr">Ceinture cardio</button>
+  </div>
+</header>
+<p class="status" id="status">Tapis non connecté : la séance marche aussi en mode guidé (tu règles, la page t'annonce les changements).</p>
+<p class="awake" id="awake">Touche l'écran une fois pour l'empêcher de se mettre en veille</p>
+
+<style>
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:12px;border-top:10px solid var(--warm)}
+.board.fast{border-top-color:var(--run)}.board.rec{border-top-color:var(--rec)}.board.cool{border-top-color:var(--mute)}
+.seg{font:800 26px/1.1 "Barlow Condensed",sans-serif;margin:0}
+.clock{font-size:clamp(88px,30vw,150px);margin:6px 0 4px;letter-spacing:-.01em}
+.targets{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.t{background:var(--bg);border-radius:12px;padding:10px 12px}
+.t small{display:block;color:var(--mute);font-size:13px}
+.t .num{font-size:44px}.t .u{font-size:18px;color:var(--mute);margin-left:4px}
+.next{margin:12px 0 0;color:var(--mute);font-size:15px}
+.next b{color:var(--ink)}
+.live{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
+.live span b{color:var(--ink);font-size:18px}
+.total{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;color:var(--mute)}
+</style>
+<section class="board" id="board" aria-live="polite">
+  <p class="seg" id="segName">Prêt ?</p>
+  <div class="clock num" id="clock">20:00</div>
+  <div class="targets">
+    <div class="t"><small>Vitesse</small><span class="num" id="tV">7,5</span><span class="u">km/h</span></div>
+    <div class="t"><small>Inclinaison</small><span class="num" id="tI">1</span><span class="u">%</span></div>
+  </div>
+  <p class="next" id="next">Ensuite : <b>Échauffement</b></p>
+  <div class="live" id="live"></div>
+</section>
+
+<style>
+.tl{display:flex;align-items:flex-end;gap:2px;height:86px;margin:16px 0 4px;position:relative}
+.tl i{display:block;border-radius:4px 4px 0 0;background:var(--warm);opacity:.45;transition:opacity .3s}
+.tl i.fast{background:var(--run)}.tl i.rec{background:var(--rec)}.tl i.cool{background:var(--mute)}
+.tl i.done{opacity:.2}.tl i.cur{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+</style>
+<div class="tl" id="tl" aria-hidden="true"></div>
+<div class="total"><span id="elap">0:00 écoulé</span><span>20:00 au total</span></div>
+
+<style>
+.ctrl{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.b-go{background:var(--rec);font-size:20px;min-height:64px}
+.b-go.pause{background:#5c6168}
+.b-skip{background:#5c6168}
+.b-stop{background:var(--stop);grid-column:1/-1;min-height:64px;font-size:20px}
+.safe{font-size:14px;color:var(--mute);margin:10px 0 0}
+</style>
+<div class="ctrl">
+  <button class="b-go" id="bGo">Démarrer la séance</button>
+  <button class="b-skip" id="bSkip" disabled>Passer ›</button>
+  <button class="b-stop" id="bStop">STOP</button>
+</div>
+<p class="safe">Garde toujours la clé de sécurité accrochée à tes vêtements : c'est elle qui arrête le tapis en cas de chute, quoi qu'il arrive à la page.</p>
+
+<style>
+details{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 16px}
+summary{font-weight:600;min-height:48px;display:flex;align-items:center;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;padding:6px 0 14px}
+label{font-size:14px;color:var(--mute);display:block}
+input{width:100%;font:600 18px Barlow,sans-serif;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);margin-top:4px}
+.plan{font-size:14px;color:var(--mute);margin:0 0 12px}
+.b-reset{background:#5c6168;min-height:44px;font-size:15px;margin-bottom:14px}
+</style>
+<details id="set">
+  <summary>Réglages de la séance</summary>
+  <div class="grid">
+    <div><label for="sFast">Côtes rapides (km/h)</label><input id="sFast" type="number" step="0.5" min="3" max="18" inputmode="decimal"></div>
+    <div><label for="sRec">Récup (km/h)</label><input id="sRec" type="number" step="0.5" min="3" max="12" inputmode="decimal"></div>
+    <div><label for="sFin">Finish (km/h)</label><input id="sFin" type="number" step="0.5" min="3" max="18" inputmode="decimal"></div>
+    <div><label for="sHill">Côte blocs 1-4 (%)</label><input id="sHill" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
+    <div><label for="sHill2">Côte blocs 5-6 (%)</label><input id="sHill2" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
+  </div>
+  <p class="plan">4 min d'échauffement à 7,5 km/h, 6 × (1 min de côte rapide + 1 min de récup à plat), 2 min de finish à 1 %, 2 min de retour au calme à 6 km/h.</p>
+  <button class="b-reset" id="bDef">Remettre les valeurs de départ</button>
+</details>
+
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DEF={fast:11,rec:7,fin:12,hill:4,hill2:6};
+let S={...DEF};
+try{const s=JSON.parse(localStorage.getItem('fract-t900d')||'null');if(s)S={...DEF,...s}}catch(e){}
+const fields={sFast:'fast',sRec:'rec',sFin:'fin',sHill:'hill',sHill2:'hill2'};
+
+function build(){
+  const p=[{n:'Échauffement',d:240,v:7.5,i:1,k:'warm'}];
+  for(let b=1;b<=6;b++){
+    p.push({n:`Côte rapide ${b}/6`,d:60,v:S.fast,i:b>4?S.hill2:S.hill,k:'fast'});
+    p.push({n:`Récup ${b}/6`,d:60,v:S.rec,i:0,k:'rec'});
+  }
+  p.push({n:'Finish à fond',d:120,v:S.fin,i:1,k:'fast'});
+  p.push({n:'Retour au calme',d:120,v:6,i:0,k:'cool'});
+  return p;
+}
+let P=build();
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fr=n=>String(n).replace('.',',');
+
+/* ---- état séance ---- */
+let idx=-1,segStart=0,pausedAt=0,running=false,started=false,timer=null,lastBeep=-1,wake=null;
+
+function drawTl(){
+  const maxV=Math.max(...P.map(s=>s.v));
+  $('tl').innerHTML=P.map((s,j)=>`<i class="${s.k}${j<idx?' done':''}${j===idx?' cur':''}" style="flex:${s.d} 1 0;height:${Math.round(25+75*s.v/maxV)}%"></i>`).join('');
+}
+function show(){
+  const s=P[Math.max(idx,0)];
+  const b=$('board');b.className='board '+s.k;
+  $('segName').textContent=idx<0?'Prêt ?':s.n;
+  $('tV').textContent=fr(s.v);$('tI').textContent=fr(s.i);
+  const n=P[idx+1];
+  $('next').innerHTML=idx<0?'Premier segment : <b>Échauffement, 4 min</b>':n?`Ensuite : <b>${n.n}</b>, ${fr(n.v)} km/h, ${fr(n.i)} %`:'Dernier segment';
+  drawTl();
+}
+function segLeft(){const now=running?performance.now():pausedAt;return P[idx].d-(now-segStart)/1000}
+function elapsed(){let e=0;for(let j=0;j<idx;j++)e+=P[j].d;return e+(P[idx].d-segLeft())}
+
+function tick(){
+  if(!running||idx<0)return;
+  const left=segLeft();
+  $('clock').textContent=fmt(left);
+  $('elap').textContent=fmt(elapsed())+' écoulé';
+  const sec=Math.ceil(left);
+  if(sec<=3&&sec>0&&sec!==lastBeep&&P[idx+1]){lastBeep=sec;beep(660,.12)}
+  if(left<=0){
+    if(idx+1<P.length){goto(idx+1)}else{finish()}
+  }
+}
+function goto(j){
+  idx=j;segStart=performance.now();lastBeep=-1;
+  beep(990,.3);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}
+  show();applyTargets();
+}
+async function begin(){
+  if(!started){
+    started=true;idx=0;show();
+    $('clock').textContent=fmt(P[0].d);
+    if(cp){
+      say('Démarrage du tapis…');
+      await send([0x07]);
+      await sleep(3500);
+    }
+    segStart=performance.now();running=true;applyTargets();
+    keepAwake();
+  }else{
+    // reprise après pause
+    segStart+=performance.now()-pausedAt;running=true;
+    if(cp){await send([0x07]);await sleep(1500);applyTargets()}
+  }
+  $('bGo').textContent='Pause';$('bGo').classList.add('pause');$('bSkip').disabled=false;
+  clearInterval(timer);timer=setInterval(tick,250);
+}
+function pause(){
+  running=false;pausedAt=performance.now();
+  if(cp)send([0x08,0x02]);
+  $('bGo').textContent='Reprendre';$('bGo').classList.remove('pause');
+}
+function resetUi(){
+  clearInterval(timer);running=false;started=false;idx=-1;
+  $('bGo').textContent='Démarrer la séance';$('bGo').classList.remove('pause');$('bSkip').disabled=true;
+  $('clock').textContent='20:00';$('elap').textContent='0:00 écoulé';
+  show();releaseAwake();
+}
+function stopAll(){
+  if(cp)send([0x08,0x01]);
+  resetUi();say(cp?'Tapis arrêté.':'Séance arrêtée.');
+}
+function finish(){
+  if(cp)send([0x08,0x01]);
+  beep(880,.15);setTimeout(()=>beep(1320,.4),200);
+  resetUi();$('segName').textContent='Bravo, séance terminée !';$('clock').textContent='0:00';
+}
+
+$('bGo').onclick=()=>{ensureAudio();running?pause():begin()};
+$('bSkip').onclick=()=>{if(started&&idx+1<P.length){if(!running){segStart+=performance.now()-pausedAt;pausedAt=performance.now()}goto(idx+1)}};
+$('bStop').onclick=stopAll;
+
+/* ---- sons, écran allumé ---- */
+let ac=null;
+function ensureAudio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+/* Écran toujours allumé tant que la page est ouverte :
+   1) verrou d'écran natif si le navigateur l'autorise,
+   2) sinon une mini-vidéo muette en boucle, invisible, qui empêche la veille. */
+const MEDIA={"webm":"data:video/webm;base64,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","mp4":"data:video/mp4;base64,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"};
+let vid=null;
+function awakeUi(ok){const a=$('awake');a.textContent=ok?'Écran maintenu allumé':"Touche l'écran une fois pour l'empêcher de se mettre en veille";a.className='awake'+(ok?' on':'')}
+async function keepAwake(){
+  if(document.visibilityState!=='visible')return;
+  try{if(navigator.wakeLock){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null});awakeUi(true);return}}catch(e){}
+  try{
+    if(!vid){
+      vid=document.createElement('video');
+      vid.setAttribute('playsinline','');vid.setAttribute('title','');vid.muted=true;vid.loop=true;
+      vid.style.cssText='position:fixed;width:1px;height:1px;opacity:0.01;left:0;bottom:0;pointer-events:none';
+      for(const [t,src] of [['webm',MEDIA.webm],['mp4',MEDIA.mp4]]){const s=document.createElement('source');s.src=src;s.type='video/'+t;vid.appendChild(s)}
+      vid.addEventListener('loadedmetadata',()=>{if(vid.duration<=1)vid.loop=true;else vid.addEventListener('timeupdate',()=>{if(vid.currentTime>.5)vid.currentTime=Math.random()})});
+      document.body.appendChild(vid);
+    }
+    await vid.play();awakeUi(true);
+  }catch(e){awakeUi(false)}
+}
+function releaseAwake(){}
+const anyTap=()=>{ensureAudio();keepAwake()};
+document.addEventListener('pointerdown',anyTap);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+keepAwake();
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---- Bluetooth : protocole FTMS ---- */
+let dev=null,cp=null,q=Promise.resolve();
+const live={v:null,i:null,hr:null};
+function say(t,c){const s=$('status');s.textContent=t;s.className='status'+(c?' '+c:'')}
+function send(bytes){
+  q=q.then(async()=>{
+    if(!cp)return;
+    const v=new Uint8Array(bytes);
+    if(cp.writeValueWithResponse)await cp.writeValueWithResponse(v);else await cp.writeValue(v);
+    await sleep(120);
+  }).catch(e=>say('Commande refusée par le tapis ('+e.message+')','err'));
+  return q;
+}
+function applyTargets(){
+  if(!cp||idx<0)return;
+  const s=P[idx];
+  const sp=Math.round(s.v*100),inc=Math.round(s.i*10)&0xffff;
+  send([0x02,sp&255,sp>>8&255]);
+  send([0x03,inc&255,inc>>8&255]);
+}
+function onCp(e){
+  const d=e.target.value;if(d.getUint8(0)!==0x80)return;
+  const op=d.getUint8(1),res=d.getUint8(2);
+  if(res===0x05){send([0x00]).then(()=>applyTargets())}
+  else if(res!==0x01&&(op===0x02||op===0x03))say('Le tapis refuse ce réglage (code '+res+'). Règle-le à la main.','err');
+}
+function onTd(e){
+  try{
+    const d=e.target.value;let f=d.getUint16(0,true),o=2;
+    if(!(f&1)){live.v=d.getUint16(o,true)/100;o+=2}
+    if(f&2)o+=2;if(f&4)o+=3;
+    if(f&8){live.i=d.getInt16(o,true)/10;o+=4}
+    if(f&16)o+=4;if(f&32)o+=1;if(f&64)o+=1;if(f&128)o+=5;
+    if(f&256&&!hrDev){const h=d.getUint8(o);if(h)live.hr=h}
+    drawLive();
+  }catch(err){}
+}
+function drawLive(){
+  const p=[];
+  if(live.v!==null)p.push(`<span>Tapis <b>${fr(live.v.toFixed(1))}</b> km/h</span>`);
+  if(live.i!==null)p.push(`<span><b>${fr(live.i)}</b> %</span>`);
+  if(live.hr)p.push(`<span>Cœur <b>${live.hr}</b> bpm</span>`);
+  $('live').innerHTML=p.join('');
+}
+function noBle(){
+  say("Bluetooth indisponible ici. Ouvre cette page dans Chrome sur ton téléphone Android (pas dans l'appli Claude), Bluetooth et localisation activés. En attendant, le mode guidé marche.",'err');
+}
+$('bConn').onclick=async()=>{
+  if(!navigator.bluetooth)return noBle();
+  try{
+    say('Recherche du tapis…');
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{namePrefix:'DOMYOS'},{namePrefix:'Domyos'},{namePrefix:'T900'}],optionalServices:[0x1826]});
+    dev.addEventListener('gattserverdisconnected',()=>{cp=null;say('Tapis déconnecté. La séance continue en mode guidé.','err');$('bConn').textContent='Reconnecter le tapis'});
+    const srv=await dev.gatt.connect();
+    const ft=await srv.getPrimaryService(0x1826);
+    cp=await ft.getCharacteristic(0x2ad9);
+    await cp.startNotifications();cp.addEventListener('characteristicvaluechanged',onCp);
+    try{const td=await ft.getCharacteristic(0x2acd);await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTd)}catch(e){}
+    await send([0x00]);
+    say('Tapis connecté : '+(dev.name||'T900D')+'. Il suivra la séance tout seul.','ok');
+    $('bConn').textContent='Tapis connecté';
+    if(running)applyTargets();
+  }catch(e){
+    cp=null;
+    if(e.name==='NotFoundError')say('Aucun tapis choisi. Vérifie qu\'il est allumé et que Kinomap ou une autre appli n\'y est pas déjà connectée.','err');
+    else if(e.name==='SecurityError'||e.name==='NotAllowedError')noBle();
+    else say('Connexion impossible : '+e.message+". Le tapis n'accepte peut-être pas le pilotage à distance.",'err');
+  }
+};
+let hrDev=null;
+$('bHr').onclick=async()=>{
+  if(!navigator.bluetooth)return noBle();
+  try{
+    hrDev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});
+    const c=await(await(await hrDev.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+    await c.startNotifications();
+    c.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;live.hr=d.getUint8(0)&1?d.getUint16(1,true):d.getUint8(1);drawLive()});
+    $('bHr').textContent='Cardio connecté';
+  }catch(e){hrDev=null;if(e.name==='SecurityError')noBle();else if(e.name!=='NotFoundError')say('Ceinture : '+e.message,'err')}
+};
+
+/* ---- réglages ---- */
+for(const [id,k] of Object.entries(fields)){
+  $(id).value=S[k];
+  $(id).addEventListener('change',()=>{
+    const v=parseFloat($(id).value);if(isNaN(v))return;
+    S[k]=v;try{localStorage.setItem('fract-t900d',JSON.stringify(S))}catch(e){}
+    if(!started){P=build();show()}
+  });
+}
+$('bDef').onclick=()=>{S={...DEF};for(const [id,k] of Object.entries(fields))$(id).value=S[k];try{localStorage.removeItem('fract-t900d')}catch(e){}if(!started){P=build();show()}};
+
+show();
+}
+</script>
+</body>
+</html>
