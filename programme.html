@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Programme famille</title>
 <meta name="claude:search" content="Programme d'entraînement sur tapis de course connecté pour une famille de quatre coureurs, avec une séance imposée qui se débloque après la précédente. Le tapis règle seul vitesse et inclinaison, les tests recalculent les allures, et la progression se synchronise entre téléphones via un tableur. Chrono géant, graphique de progression, badges, ressenti en smileys.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e2522b">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -39,6 +44,7 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 
 <style>
 .hd h1{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.brand{display:flex;align-items:center;gap:12px;margin-top:4px}.brand img{height:76px;width:auto;flex:none}
 .hd a{color:var(--mute);font-size:14px}
 .conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.conn button{flex:1 1 140px}
 .b-ble{background:var(--blue)!important}.b-hr{background:#7a3db8!important}
@@ -50,7 +56,7 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 </style>
 <header class="hd">
   <a href="./">‹ Séance libre</a>
-  <h1>Programme famille</h1>
+  <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1>Programme famille</h1></div>
   <div class="conn"><button class="b-ble" id="bConn">Connecter le tapis</button><button class="b-hr" id="bHr">Ceinture cardio</button></div>
   <p class="status" id="status">Tapis non connecté : les séances marchent aussi en mode guidé (on règle le tapis à la main).</p>
   <div class="pills"><span class="awake" id="awake">Touche l'écran pour l'empêcher de se mettre en veille</span><span class="sync" id="syncP">Synchro non réglée</span></div>

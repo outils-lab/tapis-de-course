@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fractionné T900D</title>
 <meta name="claude:search" content="Pilote de séance de fractionné de 20 minutes pour tapis de course connecté en Bluetooth. La page enchaîne échauffement, côtes rapides, récupérations, finish et retour au calme, et envoie vitesse et inclinaison au tapis. Grand chrono façon tableau de stade, frise des segments, bips avant chaque changement, écran maintenu allumé, un profil de réglages par membre de la famille.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#e2522b">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +44,7 @@ h1{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .awake.on{background:color-mix(in srgb,var(--rec) 18%,transparent);color:var(--rec)}
 </style>
 <header class="top">
-  <h1>Fractionné 20 min</h1>
+  <div style="display:flex;align-items:center;gap:10px"><img src="logo-lievre.png" alt="" style="height:60px;width:auto"><h1>Fractionné 20 min</h1></div>
   <div class="conn">
     <button class="b-ble" id="bConn">Connecter le tapis</button>
     <button class="b-hr" id="bHr">Ceinture cardio</button>
