@@ -14,3 +14,10 @@ guidé (bips et consignes à l'écran). Garder la clé de sécurité accrochée.
 et Nina (poussines), en vue du 1,5 km « À Bou(t) de souffle pour Tiziana ». Séances endurance,
 fractionné et tests pilotés sur le tapis, allures recalculées après chaque test, ressenti,
 graphique de progression, badges, export JSON. Données enregistrées dans le navigateur.
+
+## Programme famille
+
+`programme.html` : un programme imposé par personne (Romain, Barbara, Raphaël, Nina). La séance
+suivante ne se débloque qu'après la précédente faite jusqu'au bout. Synchronisation entre
+téléphones via un Google Sheets (code Apps Script fourni dans l'onglet Réglages).
+`tiziana.html` redirige vers cette page.

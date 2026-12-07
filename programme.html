@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programme famille</title>
+<meta name="claude:search" content="Programme d'entraînement sur tapis de course connecté pour une famille de quatre coureurs, avec une séance imposée qui se débloque après la précédente. Le tapis règle seul vitesse et inclinaison, les tests recalculent les allures, et la progression se synchronise entre téléphones via un tableur. Chrono géant, graphique de progression, badges, ressenti en smileys.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: coach de club : clair, encourageant, précis sur les chiffres.
+   IDEA: le carnet d'entraînement d'un club d'athlétisme, une page par coureur.
+   PICTURE: la carte « ta séance » puis le chrono géant ; graphique des tests avec les lignes d'objectif.
+   COLOUR/TYPE: tartan rouge-orangé (effort), vert d'eau (récup), or (objectif) ; Barlow Condensed pour les chiffres.
+   LAYOUT: une colonne au pouce ; profil, onglets, contenu ; en séance tout l'écran au chrono. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#121417);--card:light-dark(#fff,#1c1f23);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5c6168,#9aa1a9);--line:light-dark(#dcd8cf,#2c3036);--run:#e2522b;--rec:#1f8a7e;--gold:#c9971c;--warm:light-dark(#c9a227,#d9b23a);--stop:#c8102e;--blue:#2a5bd7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.wrap{max-width:680px;margin:0 auto;padding:14px max(4vw,14px) 48px}
+button{font:600 17px Barlow,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;color:#fff;background:#5c6168}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--run);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:12px}
+h2{font:800 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 6px}
+h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.mute{color:var(--mute);font-size:14px}
+.pill{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--mute);white-space:nowrap}
+.go{background:var(--rec);font-size:19px;min-height:56px;width:100%;margin-top:8px}
+.banner{border-radius:12px;padding:12px 14px;margin-top:10px;background:color-mix(in srgb,var(--rec) 14%,transparent)}
+.banner.warn{background:color-mix(in srgb,var(--run) 14%,transparent)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.hd h1{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.hd a{color:var(--mute);font-size:14px}
+.conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.conn button{flex:1 1 140px}
+.b-ble{background:var(--blue)!important}.b-hr{background:#7a3db8!important}
+.status{font-size:14px;color:var(--mute);margin:6px 0 0}.status.ok{color:var(--rec)}.status.err{color:var(--stop)}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.awake,.sync{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}
+.awake.on,.sync.on{background:color-mix(in srgb,var(--rec) 18%,transparent);color:var(--rec)}
+.sync.err{background:color-mix(in srgb,var(--run) 18%,transparent);color:var(--run)}
+</style>
+<header class="hd">
+  <a href="./">‹ Séance libre</a>
+  <h1>Programme famille</h1>
+  <div class="conn"><button class="b-ble" id="bConn">Connecter le tapis</button><button class="b-hr" id="bHr">Ceinture cardio</button></div>
+  <p class="status" id="status">Tapis non connecté : les séances marchent aussi en mode guidé (on règle le tapis à la main).</p>
+  <div class="pills"><span class="awake" id="awake">Touche l'écran pour l'empêcher de se mettre en veille</span><span class="sync" id="syncP">Synchro non réglée</span></div>
+</header>
+
+<style>
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.who button{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:60px;text-align:left;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:6px 12px}
+.who b{font:800 21px "Barlow Condensed",sans-serif}.who span{font-size:13px;color:var(--mute);font-weight:400}
+.who button[aria-pressed=true]{border-color:var(--run);box-shadow:inset 0 0 0 1px var(--run)}
+.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+.tabs button{flex:1 0 auto;background:transparent;color:var(--mute);border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:0 6px;font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--run)}
+body.playing .who,body.playing .tabs,body.playing .hd>a{display:none}
+</style>
+<div class="who" id="who"></div>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-v="vNow" aria-selected="true">Ma séance</button>
+  <button role="tab" data-v="vPlan" aria-selected="false">Programme</button>
+  <button role="tab" data-v="vProg" aria-selected="false">Progrès</button>
+  <button role="tab" data-v="vSet" aria-selected="false">Réglages</button>
+</nav>
+
+<style>
+.cur{border-top:8px solid var(--run)}
+.cur ul,.plaisir ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.why{font-size:15px;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:var(--bg)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.nextl{list-style:none;margin:6px 0 0;padding:0;font-size:15px;color:var(--mute)}
+.done{color:var(--rec);font-weight:600}
+</style>
+<section id="vNow"></section>
+
+<style>
+.plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
+.plan li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.plan li.now{border:2px solid var(--run)}.plan li.lock{opacity:.6}
+.plan .n{font:800 20px "Barlow Condensed",sans-serif;width:2ch;text-align:right}
+.plan .s{grid-column:2/-1;font-size:14px;color:var(--mute)}
+.plan .ok{color:var(--rec);font-weight:600;font-size:14px}
+</style>
+<section id="vPlan" hidden></section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}.stat small{display:block;color:var(--mute);font-size:13px}.stat .num{font-size:30px}
+.fig{position:relative;min-height:280px;margin-top:8px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:8px}
+.badge{display:flex;gap:8px;align-items:center;font-size:14px;line-height:1.25;background:var(--bg);border-radius:12px;padding:8px}.badge svg{flex:none}
+.hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}.hist td,.hist th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.hist td.r{text-align:right;white-space:nowrap}
+.inl{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px}
+.inl label{font-size:14px;color:var(--mute)}
+.inl input{font:600 17px Barlow,sans-serif;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);display:block;margin-top:2px;width:100%}
+.file{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;background:#5c6168;color:#fff;border-radius:12px;min-height:48px;padding:0 16px;font-weight:600}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.inl .file{color:#fff;font-size:17px}
+@media(max-width:600px){.hist .opt{display:none}}
+</style>
+<section id="vProg" hidden></section>
+
+<style>
+.steps{margin:8px 0 0;padding-left:20px}.steps li{margin-bottom:6px}
+pre{background:var(--bg);border-radius:10px;padding:10px;font-size:12px;max-height:240px;overflow:auto;white-space:pre}
+code{overflow-wrap:anywhere}
+</style>
+<section id="vSet" hidden></section>
+
+<style>
+.q{display:grid;gap:12px;margin-top:10px}
+.q .row{align-items:center;background:var(--bg);border-radius:12px;padding:10px 12px}.q .row span{font-weight:600;font-size:18px}
+.yn{display:flex;gap:6px}.yn button{min-width:72px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.yn button.on.y{background:var(--rec);border-color:var(--rec);color:#fff}.yn button.on.n{background:var(--stop);border-color:var(--stop);color:#fff}
+</style>
+<section id="vSafety" hidden>
+  <div class="card">
+    <h2 id="sfTitle"></h2><p class="mute" id="sfSub"></p>
+    <div class="q" id="sfQ"></div>
+    <div class="banner warn" id="sfMsg" hidden></div>
+    <button class="go" id="sfGo" disabled>C'est parti !</button>
+    <button id="sfBack" style="width:100%;margin-top:8px;background:transparent;color:var(--mute);border:1px solid var(--line)">Retour</button>
+  </div>
+</section>
+
+<style>
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:12px;border-top:10px solid var(--warm);position:relative}
+.board.run{border-top-color:var(--rec)}.board.fast,.board.test{border-top-color:var(--run)}.board.hill{border-top-color:#8a5a2b}.board.walk{border-top-color:var(--mute)}
+.pStep{font:800 30px/1.05 "Barlow Condensed",sans-serif;margin:0}.pHint{margin:4px 0 0;color:var(--mute);font-size:15px;min-height:22px}
+.pClock{font-size:clamp(84px,28vw,150px);margin:6px 0 2px;white-space:nowrap}.pClock small{font-size:.35em;color:var(--mute)}
+.pSub{font-size:15px;color:var(--mute);min-height:22px}
+.tg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.tg div{background:var(--bg);border-radius:12px;padding:8px 12px}
+.tg small{display:block;color:var(--mute);font-size:13px}.tg .num{font-size:46px}.tg .u{font-size:18px;color:var(--mute);margin-left:4px}
+.cd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:min(60vw,260px);color:var(--run);background:color-mix(in srgb,var(--card) 82%,transparent);border-radius:18px;pointer-events:none}
+.bar{height:12px;border-radius:99px;background:var(--line);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--run);width:0;transition:width .3s}
+.nx{margin:10px 0 0;color:var(--mute);font-size:15px}.nx b{color:var(--ink)}
+.live{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mute)}.live b{color:var(--ink);font-size:18px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pc .full{grid-column:1/-1}
+.b-pm{font:800 40px "Barlow Condensed",sans-serif;min-height:72px;background:var(--run)}
+.b-start{background:var(--rec);font-size:20px;min-height:64px}.b-hard{background:#e2862b}.b-pain{background:#7a3db8}
+.b-stop{background:var(--stop);font-size:22px;min-height:68px}
+</style>
+<section id="vPlayer" hidden>
+  <p class="mute" id="pTitle" style="margin:12px 0 0"></p>
+  <div class="board" id="board" aria-live="polite">
+    <p class="pStep" id="pStep">Prêt ?</p><p class="pHint" id="pHint"></p>
+    <div class="pClock num" id="pClock">0:00</div><div class="pSub" id="pSub"></div>
+    <div class="tg"><div><small>Vitesse</small><span class="num" id="pV">0</span><span class="u">km/h</span></div><div><small>Inclinaison</small><span class="num" id="pI">1</span><span class="u">%</span></div></div>
+    <div class="cd num" id="cd" hidden></div>
+  </div>
+  <div class="bar"><i id="pBar"></i></div>
+  <p class="nx" id="pNext"></p><div class="live" id="live"></div>
+  <div class="pc">
+    <button class="b-start full" id="bStart">Démarrer</button>
+    <button class="b-pm" id="bMinus" hidden aria-label="Moins vite">−</button><button class="b-pm" id="bPlus" hidden aria-label="Plus vite">+</button>
+    <button class="b-hard" id="bHard">Trop dur</button><button class="b-pain" id="bPain">J'ai mal</button>
+    <button class="full" id="bPause" disabled>Pause</button>
+    <button class="b-stop full" id="bStop">STOP</button>
+  </div>
+  <div class="card" id="stopP" hidden>
+    <h3>Tapis arrêté</h3><p class="mute">Reprends où tu en étais. Si tu termines ici, la séance ne compte pas et la suivante reste bloquée.</p>
+    <div class="pc"><button class="b-start" id="bResume">Reprendre</button><button id="bQuit">Terminer ici</button></div>
+  </div>
+</section>
+
+<style>
+.res .big{font-size:clamp(64px,22vw,110px);margin:6px 0}
+.feel{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.feel button{background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 2px;font-size:13px;line-height:1.1}
+.feel button.on{border-color:var(--ink)}
+.newb{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+</style>
+<section id="vEnd" hidden><div class="card res" id="endC"></div></section>
+
+</div>
+<script>
+{
+/* ================= outils ================= */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fr=n=>String(n).replace('.',',');
+const r1=v=>Math.round(v*10)/10;
+const kmh=v=>fr(r1(v).toFixed(1));
+const mmss=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const hms=s=>{s=Math.round(s);return s>=3600?Math.floor(s/3600)+' h '+String(Math.floor(s%3600/60)).padStart(2,'0'):mmss(s)};
+const dur=s=>{s=Math.round(s);const m=Math.floor(s/60),x=s%60;return m?(x?`${m} min ${x}`:`${m} min`):`${x} s`};
+const pace=v=>mmss(3600/v)+' /km';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const day0=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
+const today=()=>day0(new Date());
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dayDiff=(a,b)=>Math.round((day0(a)-day0(b))/864e5);
+const dfmt=d=>d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const RACE=new Date(2027,2,28),TAPER=new Date(2027,2,19),T4LIMIT=new Date(2027,2,18),KSTART=new Date(2026,11,14);
+
+/* ================= les coureurs ================= */
+const PEOPLE={
+  romain:{name:'Romain',adult:true,cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:1,
+    goal:'Tenir facilement le 10 km en 1 h',sub:'10 km en 1 h, facilement'},
+  barbara:{name:'Barbara',adult:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
+    goal:'Perte de poids : bouger 30 min avec plaisir, de plus en plus facilement',sub:'Brûler, progresser, sans se casser'},
+  raphael:{name:'Raphaël',kid:true,fem:false,cap:15,icap:6,rec:5,testDist:1500,defV:11.5,perWeek:1,
+    goalT:420,bonusT:390,lineTop:420,linePod:390,catLabel:'garçons benjamins',ref:[385,387,409,419,422,424,458,530,646],refN:9,sub:'Tiziana 2027 · objectif 7:00'},
+  nina:{name:'Nina',kid:true,fem:true,cap:12.5,icap:6,rec:4.5,testDist:1500,defV:9.5,perWeek:1,
+    goalT:530,bonusT:495,lineTop:536,linePod:497,catLabel:'filles poussines',ref:[425,450,497,500,500,530,532,532,536,618],refN:14,sub:'Tiziana 2027 · objectif 8:50'}
+};
+const IDS=Object.keys(PEOPLE);
+
+/* ================= les séances ================= */
+const st=(n,d,v,k='run',i=1,h='')=>({n,d,v,k,i,h});
+const T=(n,dist,v,h)=>({n,dist,v,k:'test',i:1,h});
+function reps(n,on,off){const a=[];for(let i=1;i<=n;i++){a.push(...[].concat(on(i,n)));if(i<n&&off)a.push(...[].concat(off(i,n)))}return a}
+const atDist=(m,v)=>Math.round(m/(v/3.6));
+
+/* --- Enfants : 15 séances de 15 à 20 min, environ 1 par semaine --- */
+const wK=(p,K)=>[st('Marche rapide',60,K.rec+.5,'walk',1,'On réveille les jambes.'),st('Petit trot',180,p.end-.5,'run',1,'Tout doux, tu dois pouvoir parler.'),
+  st('Accélération',10,p.rapide,'fast',1,'Vite… puis on relâche.'),st('Trot',20,p.end),st('Accélération',10,p.rapide,'fast',1,'Encore une !'),st('Trot',20,p.end)];
+const cK=(K,s=120)=>[st('Marche',s,K.rec-.5,'walk',1,'Bravo ! On récupère en marchant.')];
+const KID_SEQ=[
+ {t:'Découverte du tapis',why:'Apprendre à courir au milieu du tapis, sans regarder ses pieds, et savoir s’arrêter.',b:(p,K)=>({steps:[
+   st('Marche tranquille',180,4,'walk',1,'Tiens-toi droit, regarde devant toi.'),st('Marche rapide',120,K.rec+.5,'walk',1,'Les bras balancent le long du corps.'),
+   ...reps(4,i=>st(`Petit trot ${i}/4`,60,p.end-.5,'run',1,'Reste au milieu du tapis.'),()=>st('Marche',60,K.rec,'walk')),
+   st('Trot continu',120,p.end-.5,'run',1,'Deux minutes sans t’arrêter !'),st('Marche',60,4,'walk',1,'À la fin, essaie le bouton STOP du tapis avec l’adulte.')],
+   desc:['Marche, puis 4 × 1 min de petit trot','2 min de trot sans s’arrêter']})},
+ {t:'Test n°1 · 1,5 km',test:true,why:'Mesurer ton niveau de départ : toutes les allures du programme en découlent.'},
+ {t:'Le kart : croisière, course, turbo',why:'Apprendre à changer de vitesse sans s’arrêter, comme pendant une vraie course.',b:(p,K)=>({steps:[...wK(p,K),
+   ...reps(4,i=>[st(`Croisière ${i}/4`,60,p.end,'run',1,'Mode croisière : tranquille.'),st(`Course ${i}/4`,40,p.course,'fast',1,'Mode course : ta vitesse du jour J.'),st(`Turbo ${i}/4`,20,p.rapide,'fast',1,'Mode turbo : à fond !')]),
+   st('Trot',60,p.end-.5),...cK(K)],desc:[`4 tours : 1 min croisière, 40 s course (${kmh(p.course)} km/h), 20 s turbo (${kmh(p.rapide)} km/h)`]})},
+ {t:'Les petites côtes',why:'Muscler les jambes pour les bosses des chemins de Bou.',b:(p,K)=>({steps:[...wK(p,K),
+   ...reps(6,i=>st(`Côte ${i}/6`,20,p.end+.5,'hill',6,'Petits pas rapides, les bras poussent.'),()=>st('Redescente en marche',40,K.rec,'walk',1,'On récupère.')),
+   st('Redescente en marche',40,K.rec,'walk'),st('Trot',180,p.end,'run',1,'Régulier.'),...cK(K)],desc:['6 côtes de 20 s à 6 %','3 min de trot pour finir']})},
+ {t:'30/30 éclair',why:'Le meilleur exercice pour aller plus vite : de courtes accélérations répétées.',b:(p,K)=>({steps:[...wK(p,K),
+   ...reps(8,i=>st(`Rapide ${i}/8`,30,p.rapide,'fast',1,'Vite et souple !'),()=>st('Trot lent',30,K.rec+1,'walk',1,'Souffle.')),
+   ...cK(K,180)],desc:[`8 × 30 s à ${kmh(p.rapide)} km/h`,'30 s de trot lent entre chaque']})},
+ {t:'Footing et lignes droites',why:'Construire l’endurance, puis travailler une belle foulée.',b:(p,K)=>({steps:[st('Marche rapide',60,K.rec+.5,'walk'),st('Petit trot',120,p.end-.5),
+   st('Footing',540,p.end,'run',1,'Tu dois pouvoir parler en courant.'),
+   ...reps(4,i=>st(`Ligne droite ${i}/4`,15,p.rapide,'fast',1,'Grands bras, genoux qui montent.'),()=>st('Trot',45,p.end-.5)),st('Trot',45,p.end-.5),...cK(K)],
+   desc:[`9 min de footing à ${kmh(p.end)} km/h`,'4 lignes droites de 15 s']})},
+ {t:'Test n°2 · 1,5 km',test:true,why:'Mesurer tes progrès et recalculer tes allures.'},
+ {t:'La pyramide',why:'Apprendre à tenir une vitesse de plus en plus longtemps.',b:(p,K)=>({steps:[...wK(p,K),
+   st('Marche 30 s',30,K.rec,'walk'),st('30 s rapide',30,p.rapide,'fast'),st('Récup',30,K.rec+1,'walk'),st('45 s course',45,p.course,'fast'),st('Récup',45,K.rec+1,'walk'),
+   st('1 min course',60,p.course,'fast',1,'Le sommet de la pyramide !'),st('Récup',60,K.rec+1,'walk'),st('45 s course',45,p.course,'fast'),st('Récup',45,K.rec+1,'walk'),
+   st('30 s rapide',30,p.rapide,'fast',1,'Dernier effort !'),st('Trot',60,p.end-.5),...cK(K,150)],desc:['30 s, 45 s, 1 min, 45 s, 30 s','Récup égale à l’effort']})},
+ {t:'Allure course',why:'Mémoriser la vitesse exacte à tenir le jour de la course.',b:(p,K)=>({steps:[...wK(p,K),
+   ...reps(4,i=>st(`Allure course ${i}/4`,90,p.course,'fast',1,'C’est la vitesse du jour J. Retiens-la !'),()=>st('Récup',60,K.rec,'walk')),st('Trot',60,p.end-.5),...cK(K,150)],
+   desc:[`4 × 1 min 30 à ${kmh(p.course)} km/h`,'1 min de récup en marchant']})},
+ {t:'Le trail de Bou',why:'Simuler les petites bosses des chemins au bord de la Loire.',b:(p,K)=>({steps:[...wK(p,K),
+   ...reps(4,i=>[st(`Plat ${i}/4`,60,p.course,'fast',1,'Allure course sur le plat.'),st(`Bosse ${i}/4`,30,p.end+.5,'hill',5,'Petits pas dans la bosse !'),st('Trot',60,p.end)]),...cK(K,180)],
+   desc:['4 × (1 min allure course, 30 s de bosse à 5 %, 1 min trot)']})},
+ {t:'Test n°3 · 1,5 km',test:true,why:'Recalculer tes allures pour la dernière ligne droite.'},
+ {t:'Spécial 500 m',why:'Tenir l’allure course sur un tiers de la distance, puis finir fort.',b:(p,K)=>{const d=atDist(500,Math.min(K.cap,p.course));return{steps:[...wK(p,K),
+   ...reps(2,i=>st(`500 m allure course ${i}/2`,d,p.course,'fast',1,'Régulier, comme le jour J.'),()=>st('Récup',90,K.rec,'walk')),st('Récup',90,K.rec,'walk'),
+   ...reps(3,i=>st(`Sprint final ${i}/3`,15,p.rapide,'fast',1,'Comme sur la ligne d’arrivée !'),()=>st('Trot',45,p.end-.5)),...cK(K)],desc:[`2 × 500 m à ${kmh(p.course)} km/h`,'3 sprints de 15 s pour finir']}}},
+ {t:'Répétition générale',why:'1 km comme le jour J, avec une bosse au milieu.',b:(p,K)=>{const v=Math.min(K.cap,p.course);return{steps:[...wK(p,K),
+   st('400 m allure course',atDist(400,v),p.course,'fast',1,'Pars régulier.'),st('200 m de bosse',atDist(200,p.course-.5),p.course-.5,'hill',3,'Petits pas, on ne lâche rien.'),
+   st('400 m allure course',atDist(400,v),p.course,'fast',1,'Accélère sur la fin !'),st('Trot',120,p.end-.5,'run',1,'Souffle en trottinant.'),st('Sprint',15,p.rapide,'fast'),st('Trot',45,p.end-.5),...cK(K,150)],desc:[`1 km à ${kmh(v)} km/h avec une bosse de 200 m à 3 %`]}}},
+ {t:'Test n°4 · 1,5 km',test:true,why:'Le dernier test, au moins 10 jours avant la course : il fixe ton allure du jour J.'},
+ {t:'Affûtage',why:'Garder des jambes vives et reposées pour dimanche.',b:(p,K)=>({steps:[st('Marche rapide',60,K.rec+.5,'walk'),st('Petit trot',180,p.end-.5),
+   st('Footing',360,p.end,'run',1,'Tout facile.'),...reps(4,i=>st(`Allure course ${i}/4`,20,p.course,'fast',1,'Juste pour sentir la vitesse.'),()=>st('Trot',40,p.end-.5)),st('Trot',40,p.end-.5),...cK(K)],
+   desc:['6 min de footing','4 × 20 s à allure course, rien de plus']})}
+];
+
+/* --- Romain : 12 séances de 20 à 35 min, 1 par semaine, puis on recommence avec les nouvelles allures --- */
+const wA=(p,P,acc=true)=>[st('Marche rapide',120,P.walk,'walk',1,'On chauffe les articulations.'),st('Footing doux',240,p.ef-.3,'run',1,'Très facile, tu peux parler.'),
+  ...(acc?[st('Accélération',20,p.fast,'fast',1,'Progressive, foulée souple.'),st('Footing',40,p.ef),st('Accélération',20,p.fast,'fast'),st('Footing',40,p.ef)]:[])];
+const cA=(p,P,extra=0)=>[st('Footing lent',120,p.ef-1,'run',1,'On redescend doucement.'),st('Marche',120+extra,P.walk-.5,'walk',1,'Bien joué. Étire-toi après.')];
+const ROMAIN_SEQ=[
+ {t:'Test 3 km',test:true,why:'Mesurer ta forme : VMA, seuil et allure 10 km en sont tirés. Le 10 km prévu s’affiche à la fin.'},
+ {t:'Endurance fondamentale',why:'La base de tout : faire grossir le moteur sans fatigue. 80 % des coureurs courent trop vite ici.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+   st('Endurance',1440,p.ef,'run',1,'Tu dois pouvoir tenir une conversation.'),...reps(4,i=>st(`Ligne droite ${i}/4`,20,p.vma,'fast',1,'Relâché, pas un sprint.'),()=>st('Footing',40,p.ef)),st('Footing',40,p.ef),...cA(p,P,-60)],
+   desc:[`24 min à ${kmh(p.ef)} km/h (${pace(p.ef)})`,'4 lignes droites de 20 s']})},
+ {t:'VMA courte 30/30',why:'Le 30/30 fait monter la VMA : c’est elle qui rendra le 10 km à 10 km/h facile.',b:(p,P,cy)=>{const n=cy?7:6;return{steps:[...wA(p,P),
+   ...reps(2,j=>reps(n,i=>st(`Série ${j} · ${i}/${n}`,30,p.vma,'fast',1,'Vite mais relâché.'),()=>st('Trot',30,p.ef-1.5,'run',1,'Récup en trottinant.')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),...cA(p,P,60)],
+   desc:[`2 séries de ${n} × 30 s à ${kmh(p.vma)} km/h`,'30 s de trot entre chaque, 2 min entre les séries']}}},
+ {t:'Seuil',why:'Courir longtemps juste sous la zone rouge : c’est l’allure qui « tient » un 10 km.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(3,i=>st(`Seuil ${i}/3`,360,p.seuil,'fast',1,'Soutenu mais contrôlé : quelques mots possibles.'),()=>st('Récup',120,p.ef-1,'run')),...cA(p,P,60)],
+   desc:[`3 × 6 min à ${kmh(p.seuil)} km/h (${pace(p.seuil)})`,'2 min de récup en footing lent']})},
+ {t:'Côtes',why:'De la force sans les chocs : la pente épargne le dos et les genoux.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(8,i=>st(`Côte ${i}/8`,60,p.ef,'hill',6,'Buste droit, regard loin, petits pas.'),()=>st('Marche',60,P.walk-.5,'walk',1,'Récup en marchant.')),st('Marche',60,P.walk-.5,'walk'),
+   st('Footing',240,p.ef),...cA(p,P)],desc:[`8 × 1 min à 6 % à ${kmh(p.ef)} km/h`,'1 min de marche entre chaque']})},
+ {t:'Allure 10 km',why:'Habituer le corps à l’allure du 10 km visé, par gros blocs.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(2,i=>st(`Allure 10 km ${i}/2`,540,p.a10,'fast',1,'Régulier, respiration calée.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],
+   desc:[`2 × 9 min à ${kmh(p.a10)} km/h (${pace(p.a10)})`,'2 min de récup']})},
+ {t:'Test 3 km',test:true,why:'Mesurer les progrès et recalculer toutes les allures.'},
+ {t:'Pyramide',why:'Varier les durées au-dessus du seuil pour repousser la fatigue.',b:(p,P)=>{const v=r1(p.seuil+.5);return{steps:[...wA(p,P),
+   ...[1,2,3,2,1].flatMap((m,i,a)=>[st(`${m} min soutenu`,m*60,v,'fast',1,i===2?'Le sommet !':'Soutenu, régulier.'),...(i<a.length-1?[st('Récup',60,p.ef-1)]:[])]),
+   st('Footing',300,p.ef),...cA(p,P)],desc:[`1-2-3-2-1 min à ${kmh(v)} km/h`,'1 min de récup entre chaque']}}},
+ {t:'VMA longue',why:'Des efforts plus longs à haute vitesse : le moteur s’agrandit encore.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(5,i=>st(`2 min rapide ${i}/5`,120,p.vmaL,'fast',1,'Fort, mais tu dois finir les 5.'),()=>st('Récup',90,p.ef-1.5)),...cA(p,P,60)],
+   desc:[`5 × 2 min à ${kmh(p.vmaL)} km/h`,'1 min 30 de récup en trottinant']})},
+ {t:'Progressif',why:'Finir plus vite qu’on a commencé : le meilleur entraînement mental pour le 10 km.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+   st('Palier 1 · endurance',600,p.ef),st('Palier 2',480,p.ef+.6,'run',1,'On monte d’un cran.'),st('Palier 3 · allure 10 km',360,p.a10,'fast',1,'Allure 10 km : tu finis fort.'),...cA(p,P)],
+   desc:[`10 min à ${kmh(p.ef)}, 8 min à ${kmh(p.ef+.6)}, 6 min à ${kmh(p.a10)} km/h`]})},
+ {t:'Seuil long',why:'Deux gros blocs au seuil : la séance clé du 10 km.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(2,i=>st(`Seuil ${i}/2`,600,p.seuil,'fast',1,'Contrôlé, souffle régulier.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],
+   desc:[`2 × 10 min à ${kmh(p.seuil)} km/h`,'2 min de récup']})},
+ {t:'Validation 10 km/h',why:'Courir à l’allure de l’objectif (6:00 /km). Si c’est « facile », l’objectif est en vue.',b:(p,P,cy)=>{const m=cy?20:15;return{steps:[st('Marche rapide',120,P.walk,'walk'),st('Footing doux',240,p.ef-.3),
+   st(`${m} min à 10 km/h`,m*60,10,'fast',1,'L’allure de l’objectif. Note bien ton ressenti à la fin !'),...cA(p,P)],desc:[`${m} min à 10 km/h (6:00 /km)`,'Le ressenti à la fin dit où tu en es']}}}
+];
+
+/* --- Barbara : 16 séances de 20 à 35 min, 2 par semaine, puis on recommence avec les nouvelles allures --- */
+const wB=(p,P)=>[st('Marche rapide',120,P.walk,'walk',1,'On chauffe doucement.'),st('Footing doux',300,p.ef-.3,'run',1,'Très facile, tu peux parler.')];
+const cB=(p,P,s=240)=>[st('Marche',s,P.walk-.5,'walk',1,'Bravo ! Respire, étire-toi après.')];
+const BARB_SEQ=[
+ {t:'Test 2 km',test:true,why:'Mesurer ton niveau : toutes tes allures en découlent.'},
+ {t:'Montées et footing',why:'Marcher en pente brûle autant qu’un footing, sans les chocs : le duo idéal pour perdre du poids.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+   ...reps(3,i=>[st(`Montée ${i}/3`,240,P.walk,'hill',8,'Ne tiens pas les barres : bras qui balancent.'),st(`Footing ${i}/3`,240,p.ef,'run',1,'Tranquille.')]),...cB(p,P,180)],
+   desc:['3 × (4 min de marche à 8 % + 4 min de footing)',`Footing à ${kmh(p.ef)} km/h`]})},
+ {t:'30/30 brûle-graisses',why:'Les efforts courts et répétés font grimper la dépense, pendant et après la séance.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(2,j=>reps(8,i=>st(`Série ${j} · ${i}/8`,30,p.rapide,'fast',1,'Vite et souple.'),()=>st('Marche rapide',30,P.walk+.3,'walk')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),...cB(p,P)],
+   desc:[`2 séries de 8 × 30 s à ${kmh(p.rapide)} km/h`,'30 s de marche rapide entre chaque']})},
+ {t:'Endurance douce',why:'Faire durer l’effort à faible intensité : on puise dans les graisses.',b:(p,P,cy)=>{const m=cy?25:22;return{steps:[st('Marche rapide',120,P.walk,'walk'),
+   st('Footing',m*60,p.ef,'run',1,'Tu dois pouvoir parler en courant.'),...cB(p,P,180)],desc:[`${m} min de footing à ${kmh(p.ef)} km/h (${pace(p.ef)})`]}}},
+ {t:'Côtes alternées',why:'Le cœur monte en pente, les articulations sont épargnées.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(6,i=>[st(`Footing en côte ${i}/6`,60,p.ef-.5,'hill',4),st(`Marche raide ${i}/6`,60,P.walk-.5,'hill',10,'10 % : grandes enjambées.')]),
+   st('Footing',300,p.ef),...cB(p,P)],desc:['6 × (1 min de footing à 4 % + 1 min de marche à 10 %)']})},
+ {t:'Fractionné 1/1',why:'Dix accélérations d’une minute : la séance qui fait le plus progresser.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(10,i=>st(`Rapide ${i}/10`,60,p.rapide-.3,'fast',1,'Soutenu mais tenable 10 fois.'),()=>st('Marche rapide',60,P.walk+.3,'walk')),...cB(p,P)],
+   desc:[`10 × 1 min à ${kmh(p.rapide-.3)} km/h`,'1 min de marche rapide entre chaque']})},
+ {t:'Marche en montagne',why:'30 min de marche inclinée : grosse dépense, zéro choc.',b:(p,P)=>({steps:[st('Mise en route',300,P.walk+.3,'walk',3),
+   ...reps(5,i=>[st(`Montée ${i}/5`,180,P.walk,'hill',8,'Bras actifs, ne tiens pas les barres.'),st(`Raidillon ${i}/5`,60,P.walk-.5,'hill',10,'Le plus raide !')]),st('Descente douce',300,P.walk,'walk',2)],
+   desc:['5 × (3 min à 8 % + 1 min à 10 %)','Uniquement de la marche']})},
+ {t:'Pyramide',why:'Tenir ton allure test de plus en plus longtemps.',b:(p,P)=>({steps:[...wB(p,P),
+   ...[1,2,3,2,1].flatMap((m,i,a)=>[st(`${m} min allure test`,m*60,p.test,'fast',1,i===2?'Le sommet !':'Régulier.'),...(i<a.length-1?[st('Marche rapide',60,P.walk+.3,'walk')]:[])]),
+   st('Footing',360,p.ef),...cB(p,P)],desc:[`1-2-3-2-1 min à ${kmh(p.test)} km/h`,'1 min de marche entre chaque']})},
+ {t:'Test 2 km',test:true,why:'Mesurer les progrès et recalculer tes allures.'},
+ {t:'Footing et lignes droites',why:'Allonger le footing et travailler une foulée efficace.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+   st('Footing',1200,p.ef,'run',1,'Facile.'),...reps(4,i=>st(`Ligne droite ${i}/4`,20,p.rapide,'fast',1,'Grands bras, foulée légère.'),()=>st('Footing',40,p.ef)),st('Footing',40,p.ef),...cB(p,P,180)],
+   desc:[`20 min de footing à ${kmh(p.ef)} km/h`,'4 lignes droites de 20 s']})},
+ {t:'Montées et footing +',why:'La même recette, en plus long.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+   ...reps(4,i=>[st(`Montée ${i}/4`,210,P.walk,'hill',9,'Bras qui balancent.'),st(`Footing ${i}/4`,210,p.ef)]),...cB(p,P,180)],desc:['4 × (3 min 30 de marche à 9 % + 3 min 30 de footing)']})},
+ {t:'40/20',why:'Plus d’effort, moins de repos : le cœur travaille fort.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(2,j=>reps(6,i=>st(`Série ${j} · ${i}/6`,40,p.rapide-.3,'fast',1,'Tiens bon !'),()=>st('Marche',20,P.walk,'walk')),()=>st('Marche',120,P.walk,'walk')),
+   st('Footing',300,p.ef),...cB(p,P)],desc:[`2 séries de 6 × 40 s à ${kmh(p.rapide-.3)} km/h`,'20 s de marche entre chaque']})},
+ {t:'Endurance longue',why:'La plus longue de la série : 28 min de footing.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),st('Footing',1680,p.ef,'run',1,'Régulier, tu peux parler.'),...cB(p,P,180)],
+   desc:[`28 min à ${kmh(p.ef)} km/h`]})},
+ {t:'Côtes courtes',why:'Dix petites côtes pour des jambes plus toniques.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(10,i=>st(`Côte ${i}/10`,30,p.ef,'hill',6,'Petits pas, buste droit.'),()=>st('Marche',30,P.walk,'walk')),st('Footing',480,p.ef),...cB(p,P)],desc:['10 × 30 s de footing à 6 %','8 min de footing pour finir']})},
+ {t:'Fractionné 2 min',why:'Des efforts plus longs : tu repousses la fatigue.',b:(p,P)=>({steps:[...wB(p,P),
+   ...reps(6,i=>st(`2 min rapide ${i}/6`,120,p.rapide-.4,'fast',1,'Régulier, pas trop vite au début.'),()=>st('Marche rapide',60,P.walk+.3,'walk')),...cB(p,P)],
+   desc:[`6 × 2 min à ${kmh(p.rapide-.4)} km/h`,'1 min de marche entre chaque']})},
+ {t:'Marche en montagne +',why:'La grande randonnée du tapis : 32 min, jusqu’à 10 %.',b:(p,P)=>({steps:[st('Mise en route',240,P.walk+.3,'walk',3),
+   ...reps(6,i=>[st(`Montée ${i}/6`,180,P.walk,'hill',9),st(`Raidillon ${i}/6`,60,P.walk-.5,'hill',10,'Le plus raide !')]),st('Descente douce',240,P.walk,'walk',2)],
+   desc:['6 × (3 min à 9 % + 1 min à 10 %)','Uniquement de la marche']})}
+];
+const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
+
+/* ================= état et allures ================= */
+const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,sh:0,se:0,badges:[],updated:0,keep:0});
+let S={};for(const id of IDS)S[id]=blank();
+try{const s=JSON.parse(localStorage.getItem('famille-tapis')||'null');if(s)for(const id of IDS)if(s[id])S[id]={...blank(),...s[id]}}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem('famille-tapis',JSON.stringify(S))}catch(e){}};
+const touch=id=>{S[id].updated=Date.now();saveLocal()};
+let who='romain';try{const k=localStorage.getItem('famille-profil');if(PEOPLE[k])who=k}catch(e){}
+
+function paces(id,idx){
+  const P=PEOPLE[id],s=S[id],last=s.tests[s.tests.length-1],b=s.bonus;
+  if(P.kid){
+    const vT=last?last.v:P.defV,sT=last?Math.min(last.idx,11):1,vGoal=5400/P.goalT,vBonus=5400/P.bonusT;
+    let target=vGoal;if(vT>=vGoal)target=vBonus;if(vT>=vBonus)target=vT;
+    const f=clamp((idx-sT)/(12-sT),0,1),course=vT+(target-vT)*f+b;
+    return{test:vT,course,end:.725*vT+b,rapide:course*1.075,est:!last};
+  }
+  if(id==='romain'){
+    const v=last?last.v:P.defV,vma=v/.9,pred10=v*Math.pow(.3,.06),seuil=.85*vma;
+    return{test:v,vma:vma+b,vmaL:.95*vma+b,seuil:seuil+b,ef:.7*vma+b,a10:Math.min(10.9,pred10+.3,seuil+.4)+b,fast:vma+b,pred10,est:!last};
+  }
+  const v=last?last.v:P.defV;
+  return{test:v+b,ef:.86*v+b,rapide:1.08*v+b,fast:1.08*v+b,est:!last};
+}
+
+/* La séance du moment : imposée, dans l'ordre. */
+function current(id){
+  const P=PEOPLE[id],s=S[id],seq=SEQ[id];
+  if(P.kid){
+    if(s.idx>=15)return{end:true};
+    const t=today();let idx=s.idx,maint=false;
+    if(dayDiff(t,TAPER)>=0&&idx<14)idx=14;
+    if(idx===14&&dayDiff(TAPER,t)>0){maint=true}
+    return{idx,maint,skipped:idx!==s.idx};
+  }
+  return{idx:s.idx};
+}
+function build(id,idx,maint){
+  const P=PEOPLE[id],s=S[id],seq=SEQ[id];
+  let def=seq[idx],title=def.t,why=def.why;
+  if(maint){def=seq[s.keep%2?9:8];title='Entretien : '+def.t;why='Tu es prêt(e) en avance : on garde la forme jusqu’à la semaine de la course.'}
+  const p=paces(id,maint?12:idx);
+  let steps,desc;
+  if(def.test){
+    const sv=r1(clamp(p.test*(P.kid?.95:.97),4,P.cap));
+    const warm=P.kid?wK(p,P):wA(p,P);
+    steps=[...warm,T(`Test ${fr(P.testDist/1000)} km`,P.testDist,sv,'Règle ta vitesse avec + et −. Pars prudent, accélère à la fin !'),...(P.kid?cK(P,120):cA(p,P))];
+    desc=[`Échauffement de ${Math.round(warm.reduce((a,x)=>a+x.d,0)/60)} min`,`${fr(P.testDist/1000)} km à 1 % : c’est toi qui règles la vitesse`,`Départ conseillé : ${kmh(sv)} km/h`];
+  }else({steps,desc}=def.b(p,P,s.cycle));
+  for(const x of steps){if(!x.dist)x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
+  return{id,idx,maint,title,why,steps,desc,isTest:!!def.test};
+}
+const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
+
+/* ================= règles de repos ================= */
+function restMsg(id){
+  const P=PEOPLE[id],t=today(),dk=dkey(t);
+  if(P.kid){
+    if(dayDiff(t,RACE)===0)return'C’est le jour de la course ! Pas de tapis : garde toutes tes forces pour 11 h 40. Bonne chance !';
+    if(dayDiff(t,RACE)>0)return'Le programme Tiziana est terminé. Bravo pour ta course !';
+    if(dayDiff(RACE,t)<=2)return'Repos complet les 2 jours avant la course. On garde les jambes fraîches !';
+  }
+  const ss=S[id].log.filter(l=>l.tm);
+  if(ss.some(l=>l.date===dk))return'Séance déjà faite aujourd’hui. Demain, c’est repos !';
+  const y=new Date(t);y.setDate(y.getDate()-1);
+  if(ss.some(l=>l.date===dkey(y)))return'Repos aujourd’hui : séance faite hier. Jamais deux jours de suite !';
+  return'';
+}
+
+/* ================= affichage ================= */
+let view='vNow';
+function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who}"><b>${PEOPLE[id].name}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')}
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;who=b.dataset.k;try{localStorage.setItem('famille-profil',who)}catch(x){}renderAll()});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
+function showView(v){for(const id of['vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+function renderAll(){renderWho();showView(view);({vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+
+function renderNow(){
+  const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
+  if(P.kid)h+=`<p class="mute" style="margin:12px 0 0">« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km · ${dayDiff(RACE,today())>0?`dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}</p>`;
+  else h+=`<p class="mute" style="margin:12px 0 0">Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine</p>`;
+  if(c.end){$('vNow').innerHTML=h+`<div class="card"><h2>Programme terminé</h2><p>${esc(restMsg(who)||'Toutes les séances sont faites. Place à la course !')}</p></div>`;return}
+  const X=build(who,c.idx,c.maint),rm=restMsg(who),N=seq.length;
+  h+=`<div class="card cur"><div class="row"><span class="pill">${c.maint?'Entretien':`Séance ${c.idx+1} sur ${N}`}${!P.kid&&s.cycle?` · cycle ${s.cycle+1}`:''}</span><span class="pill">≈ ${Math.round(estDur(X)/60)} min</span></div>
+  <h2 style="margin-top:8px">${esc(X.title)}</h2><ul>${X.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><p class="why"><b>Pourquoi :</b> ${esc(X.why)}</p>
+  ${c.skipped?'<p class="mute">La course approche : on passe directement à l’affûtage.</p>':''}
+  ${rm?`<div class="banner warn">${esc(rm)}</div>`:''}
+  <button class="go" id="bGo" ${rm?'disabled':''}>C'est parti !</button>
+  <p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p></div>`;
+  if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
+    if(nx.length)h+=`<div class="card"><h3>Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${i+2}. ${esc(t)} · bloquée</li>`).join('')}</ul></div>`}
+  if(P.kid){const pd=s.log.some(l=>l.fun&&dayDiff(today(),new Date(l.date+'T12:00'))<7);
+    h+=`<div class="card plaisir"><div class="row"><h3>Séance plaisir</h3><span class="pill">optionnelle</span></div><ul><li>Course dehors en bord de Loire, sur les chemins</li><li>Jeu du loup, relais ou chasse au trésor en courant</li><li>Vélo, trottinette ou balade rapide en famille</li></ul>
+    ${pd?'<p class="done">Faite cette semaine !</p>':'<button class="go" id="bFun" style="background:var(--warm);color:#16181b">On l’a faite</button>'}</div>`}
+  $('vNow').innerHTML=h;
+  $('bGo').onclick=()=>openSafety(X);
+  const bf=$('bFun');if(bf)bf.onclick=()=>{const l={date:dkey(today()),title:'Séance plaisir',fun:true,ok:true,km:0,tm:false};s.log.push(l);checkBadges(who,l,null);touch(who);push(who,l);renderNow()};
+}
+
+function renderPlan(){
+  const P=PEOPLE[who],s=S[who],seq=SEQ[who],c=current(who);
+  let h=`<p class="mute" style="margin:12px 0 0">${P.kid?'15 séances jusqu’à la course, environ 1 par semaine.':`${seq.length} séances, ${P.perWeek} par semaine, puis le cycle recommence avec tes nouvelles allures.`} L’ordre est imposé : chaque séance complète la précédente.</p><ol class="plan">`;
+  seq.forEach((d,i)=>{const done=P.kid?i<s.idx:i<s.idx,now=!c.end&&i===c.idx;
+    h+=`<li class="${now?'now':''} ${!done&&!now?'lock':''}"><span class="n">${i+1}</span><span>${esc(d.t)}</span><span class="${done?'ok':'mute'}">${done?'Faite':now?'À faire':'Bloquée'}</span><span class="s">${esc(d.why)}</span></li>`});
+  h+='</ol>';
+  if(P.kid)h+='<p class="mute">À partir du 19 mars, on passe directement à l’affûtage. Si tout est fait avant, des séances d’entretien attendent jusqu’au 19 mars.</p>';
+  $('vPlan').innerHTML=h;
+}
+
+/* ================= progrès ================= */
+function rankTxt(id,t){
+  const K=PEOPLE[id],r=K.ref.filter(x=>x<t).length+1,cl=K.fem?'classée':'classé';
+  if(r>K.ref.length)return K.ref.length<K.refN?`Ce temps t'aurait ${cl} au-delà de la ${K.ref.length}e place sur ${K.refN} ${K.catLabel} en 2026.`:`Ce temps t'aurait ${cl} après les ${K.refN} ${K.catLabel} de 2026.`;
+  return`Ce temps t'aurait ${cl} ${r===1?(K.fem?'1re':'1er'):r+'e'} sur ${K.refN} ${K.catLabel} en 2026.`;
+}
+const pred10=v=>10/(v*Math.pow(.3,.06))*3600;
+const medal=c=>`<svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M9 0h6l4 12h-6zM25 0h-6l-4 12h6z" fill="var(--run)"/><circle cx="17" cy="25" r="13" fill="${c}"/><circle cx="17" cy="25" r="8.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/></svg>`;
+function renderProg(){
+  const P=PEOPLE[who],s=S[who],c=current(who),p=paces(who,c.idx||0);
+  const km=s.log.reduce((a,l)=>a+(l.km||0),0),mins=s.log.reduce((a,l)=>a+(l.min||0),0);
+  const best=s.tests.length?Math.min(...s.tests.map(t=>t.t)):null;
+  let st4='';
+  if(P.kid)st4=`<div class="stat"><small>Meilleur 1,5 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Allure course</small><span class="num">${kmh(Math.min(P.cap,p.course))}</span> km/h</div><div class="stat"><small>Allure endurance</small><span class="num">${kmh(p.end)}</span> km/h</div>`;
+  else if(who==='romain')st4=`<div class="stat"><small>10 km prévu</small><span class="num">${hms(10/p.pred10*3600)}</span></div><div class="stat"><small>VMA estimée</small><span class="num">${kmh(p.vma)}</span> km/h</div><div class="stat"><small>Seuil</small><span class="num">${kmh(p.seuil)}</span> km/h</div>`;
+  else st4=`<div class="stat"><small>Meilleur 2 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Footing</small><span class="num">${kmh(p.ef)}</span> km/h</div><div class="stat"><small>Rapide</small><span class="num">${kmh(p.rapide)}</span> km/h</div>`;
+  let h=`<div class="card"><h2>${P.name}</h2><p class="mute" style="margin:0">${esc(P.kid?`Objectif Top 10 : ${mmss(P.goalT)} · Bonus podium : ${mmss(P.bonusT)} · Vitesse max ${fr(P.cap)} km/h`:P.goal)}</p>
+  <div class="stats">${st4}<div class="stat"><small>Km parcourus</small><span class="num">${fr(km.toFixed(1))}</span></div><div class="stat"><small>Minutes d’effort</small><span class="num">${Math.round(mins)}</span></div><div class="stat"><small>Séances faites</small><span class="num">${s.log.filter(l=>l.ok&&l.tm).length}</span></div></div>
+  ${p.est?'<p class="mute">Allures provisoires jusqu’au premier test.</p>':''}${P.kid&&best?`<p>${esc(rankTxt(who,best))}</p>`:''}</div>
+  <div class="card"><h3>${P.kid?'Tests 1,5 km':who==='romain'?'10 km prévu après chaque test':'Tests 2 km'}</h3><p class="mute" style="margin:0">Plus le point est haut, plus c’est rapide.${P.kid?` Lignes : Top 10 (${mmss(P.lineTop)}) et Podium (${mmss(P.linePod)}) des ${P.catLabel} 2026.`:who==='romain'?' Lignes : objectif 1 h et « facile » 55 min.':''}</p>
+  <div class="fig"><svg id="chart" role="img" aria-label="Résultats des tests"></svg></div>
+  <div class="inl"><div style="width:130px"><label for="mT">Test fait dehors (min:s)</label><input id="mT" placeholder="${P.kid?'8:40':who==='romain'?'18:30':'14:00'}" inputmode="numeric"></div><button id="bMT" style="background:var(--rec)">Ajouter</button></div></div>
+  <div class="card"><h3>Badges</h3>${s.badges.length?`<div class="badges">${s.badges.map((b,i)=>`<div class="badge">${medal(['var(--gold)','#9aa4ad','#b0703a'][i%3])}<span>${esc(b.l)}</span></div>`).join('')}</div>`:'<p class="mute">Le premier badge arrive dès la première séance !</p>'}</div>
+  <div class="card"><h3>Historique</h3>${s.log.length?`<table class="hist"><thead><tr><th>Date</th><th>Séance</th><th class="opt">Ressenti</th><th>Km</th></tr></thead><tbody>${s.log.slice().reverse().slice(0,40).map(l=>`<tr><td>${dfmt(new Date(l.date+'T12:00'))}</td><td>${esc(l.title)}${l.ok?'':` <span class="pill">${l.reason==='douleur'?'arrêt douleur':'non terminée'}</span>`}</td><td class="opt">${l.feel?FEEL[l.feel-1][0]:'–'}</td><td class="r">${l.km?fr(l.km.toFixed(2)):'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Aucune séance pour l’instant.</p>'}</div>`;
+  $('vProg').innerHTML=h;
+  $('bMT').onclick=()=>{const m=/^(\d{1,2})[:.,h'](\d{1,2})$/.exec($('mT').value.trim());if(!m){$('mT').focus();return}const t=+m[1]*60+ +m[2];
+    const v=P.testDist/1000/(t/3600);if(v<4||v>22)return;const ts={date:dkey(today()),idx:c.idx||0,t,v,manual:true};s.tests.push(ts);
+    const nb=checkBadges(who,null,ts);touch(who);push(who,{date:ts.date,title:`Test ${fr(P.testDist/1000)} km (dehors)`,ok:true,km:0,test:mmss(t)});renderProg();
+    say((P.kid?rankTxt(who,t):`Test enregistré : ${kmh(v)} km/h.`)+(nb.length?' Nouveau badge : '+nb.join(', '):''),'ok')};
+  drawChart();
+}
+function drawChart(){
+  const sv=$('chart');if(!sv||$('vProg').hidden)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const P=PEOPLE[who],Ts=S[who].tests;
+  const pts=Ts.map(t=>who==='romain'?pred10(t.v):t.t);
+  const lines=P.kid?[[P.linePod,'var(--gold)','Podium'],[P.lineTop,'var(--rec)','Top 10']]:who==='romain'?[[3300,'var(--gold)','Facile'],[3600,'var(--rec)','Objectif']]:[];
+  const vals=[...lines.map(l=>l[0]),...pts];if(!vals.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">Les tests apparaîtront ici</text>`;return}
+  const stepT=who==='romain'?300:30,lo=Math.floor((Math.min(...vals)-stepT/2)/stepT)*stepT,hi=Math.ceil((Math.max(...vals)+stepT/2)/stepT)*stepT;
+  const L=50,R=10,Tp=12,B=26,n=Math.max(4,Ts.length),x=i=>L+(W-L-R)*(n===1?.5:i/(n-1)),y=t=>Tp+(H-Tp-B)*(t-lo)/(hi-lo);
+  let g='';
+  for(let t=lo;t<=hi;t+=stepT)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${hms(t)}</text>`;
+  for(const[t,col,lab]of lines)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="${col}" stroke-width="2.5" stroke-dasharray="7 5"/><text x="${W-R}" y="${y(t)-6}" text-anchor="end" font-size="13" font-weight="600" fill="${col}">${lab} ${hms(t)}</text>`;
+  if(pts.length){
+    g+=`<polyline fill="none" stroke="var(--run)" stroke-width="3" points="${pts.map((t,i)=>x(i)+','+y(t)).join(' ')}"/>`;
+    pts.forEach((t,i)=>{g+=`<circle cx="${x(i)}" cy="${y(t)}" r="6" fill="var(--run)" stroke="var(--card)" stroke-width="2"/>`;
+      if(W>=480||i===pts.length-1){const xr=x(i),rt=xr>W-80;g+=`<text x="${rt?xr-10:xr+10}" y="${y(t)+5}" text-anchor="${rt?'end':'start'}" font-size="13" font-weight="600" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="4">${hms(t)}</text>`}
+      g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle" font-size="12" fill="var(--mute)">T${i+1}</text>`});
+  }
+  sv.innerHTML=g;
+}
+const chartRO=new ResizeObserver(()=>drawChart());chartRO.observe(document.body);
+
+/* ================= badges ================= */
+function checkBadges(id,rec,test){
+  const s=S[id],P=PEOPLE[id],out=[];
+  const add=(k,l)=>{if(!s.badges.some(b=>b.id===k)){s.badges.push({id:k,l,d:dkey(today())});out.push(l)}};
+  if(rec&&rec.ok&&rec.tm)add('first','Première séance terminée');
+  if(rec&&rec.fun)add('fun','Première séance plaisir');
+  const n=s.log.filter(l=>l.ok&&l.tm).length;for(const k of[5,10,20,30,50])if(n>=k)add('n'+k,`${k} séances terminées`);
+  const km=s.log.reduce((a,l)=>a+(l.km||0),0);for(const k of[5,10,25,50,100,200])if(km>=k)add('km'+k,`${k} km parcourus`);
+  if(test){
+    const nt=s.tests.length,prev=s.tests.slice(0,-1).map(t=>t.t);
+    add('t'+nt,nt===1?'Premier test chronométré':`Test n°${nt} terminé`);
+    if(prev.length&&test.t<Math.min(...prev))add('rec'+nt,`Record battu : ${Math.round(Math.min(...prev)-test.t)} s de mieux`);
+    if(P.kid){if(test.t<=P.lineTop)add('top10','Temps du Top 10 atteint');if(test.t<=P.linePod)add('podium','Temps du podium atteint')}
+    if(id==='romain'){const p10=pred10(test.v);if(p10<=3600)add('h1','10 km prévu sous l’heure');if(p10<=3300)add('h55','10 km prévu en 55 min : facile !')}
+  }
+  return out;
+}
+
+/* ================= sécurité au démarrage ================= */
+let ans={},pend=null;
+const qs=()=>PEOPLE[who].kid?[['adult','Un adulte est présent ?'],['key','Clé de sécurité attachée ?'],['ok','Tu te sens en forme ? (pas malade, pas très fatigué)']]
+  :[['key','Clé de sécurité attachée ?'],['ok','En forme ? (pas malade, pas de douleur au dos ni aux articulations)']];
+function openSafety(X){
+  const rm=restMsg(who);if(rm){say(rm,'err');return}
+  pend=X;ans={};$('sfTitle').textContent=`${PEOPLE[who].name} · ${X.title}`;
+  $('sfSub').textContent=`≈ ${Math.round(estDur(X)/60)} min. ${cp?'Le tapis suivra la séance tout seul.':'Tapis non connecté : règle la vitesse affichée à la main.'}`;
+  renderQ();view='vSafety';showView('vSafety');scrollTo(0,0);
+}
+function renderQ(){
+  const Q=qs();$('sfQ').innerHTML=Q.map(([id,q])=>`<div class="row"><span>${q}</span><div class="yn"><button data-q="${id}" data-a="1" class="y ${ans[id]===1?'on':''}">Oui</button><button data-q="${id}" data-a="0" class="n ${ans[id]===0?'on':''}">Non</button></div></div>`).join('');
+  let m='';if(ans.ok===0)m='Pas de séance aujourd’hui : on se repose et on récupère. La séance t’attendra.';else if(ans.adult===0)m='Il faut un adulte à côté du tapis pendant toute la séance.';else if(ans.key===0)m='Accroche la clé de sécurité à tes vêtements avant de monter sur le tapis.';
+  $('sfMsg').textContent=m;$('sfMsg').hidden=!m;$('sfGo').disabled=!Q.every(([id])=>ans[id]===1);
+}
+$('sfQ').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ans[b.dataset.q]=+b.dataset.a;renderQ()});
+$('sfBack').onclick=()=>{view='vNow';renderAll()};
+$('sfGo').onclick=()=>{ensureAudio();keepAwake();loadSession(pend)};
+
+/* ================= lecteur de séance ================= */
+let X=null,idx=-1,stepT0=0,pausedAt=0,running=false,started=false,malus=0,dist=0,tDist=0,runT=0,lastTick=0,timer=null,lastBeep=-1,cmdV=0,rampTok=0,ending=false;
+const cap=()=>PEOPLE[X.id].cap;
+const tgt=s=>{let v=s.v;if(s.k==='run'||s.k==='fast'||s.k==='hill')v-=malus;return r1(clamp(v,s.k==='walk'?2:3,cap()))};
+const stepEl=()=>((running?performance.now():pausedAt)-stepT0)/1000;
+function loadSession(Y){
+  X=Y;idx=-1;started=false;running=false;malus=0;dist=0;tDist=0;runT=0;ending=false;X.result=null;X.hard=false;
+  document.body.classList.add('playing');view='vPlayer';showView('vPlayer');scrollTo(0,0);
+  $('pTitle').textContent=`${PEOPLE[Y.id].name} · ${Y.title}`;$('pStep').textContent='Prêt ?';$('pHint').textContent='Monte sur le tapis, accroche la clé, et appuie sur Démarrer.';
+  $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
+  $('pNext').innerHTML=`Première étape : <b>${esc(Y.steps[0].n)}</b>`;$('pBar').style.width='0';
+  $('bStart').hidden=false;$('bPause').disabled=true;$('bPause').textContent='Pause';$('stopP').hidden=true;$('cd').hidden=true;$('bMinus').hidden=$('bPlus').hidden=true;
+}
+function renderStep(){
+  const s=X.steps[idx],n=X.steps[idx+1];
+  $('board').className='board '+s.k;$('pStep').textContent=s.n;$('pHint').textContent=s.h||'';$('pV').textContent=kmh(tgt(s));$('pI').textContent=fr(s.i);
+  $('pNext').innerHTML=n?`Ensuite : <b>${esc(n.n)}</b>, ${kmh(tgt(n))} km/h${n.i!==1?`, ${fr(n.i)} %`:''}`:'Dernière étape !';
+  $('bMinus').hidden=$('bPlus').hidden=!s.dist;$('pSub').textContent=s.dist?'Chrono 0:00':'';
+}
+async function rampTo(v){const my=++rampTok;while(my===rampTok){if(v>cmdV+1){setSpeed(r1(cmdV+1));await sleep(2000)}else{setSpeed(v);break}}}
+function setSpeed(v){cmdV=v;if(cp){const x=Math.round(v*100);send([0x02,x&255,x>>8&255])}}
+function setIncl(i){if(cp){const x=Math.round(i*10)&0xffff;send([0x03,x&255,x>>8&255])}}
+function applyStep(){const s=X.steps[idx];renderStep();rampTo(tgt(s));setIncl(s.i)}
+async function startBelt(){if(cp){say('Démarrage du tapis…');await send([0x07]);await sleep(3500);say('Tapis connecté : il suit la séance.','ok');cmdV=live.v||1}else cmdV=0}
+$('bStart').onclick=async()=>{
+  ensureAudio();keepAwake();$('bStart').hidden=true;await startBelt();
+  started=true;idx=0;stepT0=performance.now();running=true;lastTick=performance.now();applyStep();
+  clearInterval(timer);timer=setInterval(tick,250);$('bPause').disabled=false;
+};
+function tick(){
+  const now=performance.now(),dt=Math.min(1,(now-lastTick)/1000);lastTick=now;
+  if(!running||idx<0)return;runT+=dt;
+  const s=X.steps[idx];if(!cp)cmdV=tgt(s);
+  const spd=(cp&&live.v!==null)?live.v:cmdV,dm=spd/3.6*dt;dist+=dm;
+  if(s.dist){
+    tDist+=dm;const e=stepEl();$('pClock').innerHTML=Math.max(0,Math.ceil(s.dist-tDist))+'<small> m</small>';
+    $('pSub').textContent=`Chrono ${mmss(e)}${e>5?` · moyenne ${kmh(tDist/e*3.6)} km/h`:''}`;
+    if(tDist>=s.dist){X.result={t:Math.round(e),v:s.dist/1000/(e/3600)};beep(1320,.5);next()}
+  }else{
+    const left=s.d-stepEl(),sec=Math.ceil(left);$('pClock').textContent=mmss(sec);
+    if(sec<=3&&sec>0&&X.steps[idx+1]){$('cd').textContent=sec;$('cd').hidden=false;if(sec!==lastBeep){lastBeep=sec;beep(660,.12)}}else $('cd').hidden=true;
+    if(left<=0)next();
+  }
+  $('pBar').style.width=Math.min(100,runT/estDur(X)*100)+'%';
+}
+function next(){lastBeep=-1;$('cd').hidden=true;if(idx+1<X.steps.length){idx++;stepT0=performance.now();beep(990,.3);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}applyStep()}else finish(true,'')}
+$('bPause').onclick=async()=>{
+  if(running){running=false;pausedAt=performance.now();rampTok++;if(cp)send([0x08,0x02]);$('bPause').textContent='Reprendre'}
+  else{$('bPause').disabled=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').textContent='Pause';$('bPause').disabled=false}
+};
+$('bStop').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;cmdV=0;if(!started){endPlayer();return}if(running){running=false;pausedAt=performance.now()}$('stopP').hidden=false;$('bPause').disabled=true;say(cp?'Tapis arrêté.':'Séance en pause.')};
+$('bResume').onclick=async()=>{$('stopP').hidden=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').disabled=false;$('bPause').textContent='Pause'};
+$('bQuit').onclick=()=>finish(false,'stop');
+$('bHard').onclick=()=>{if(!started)return;const s=X.steps[idx];if(s.dist)s.v=r1(Math.max(3,s.v-1));else malus++;X.hard=true;if(running){renderStep();rampTo(tgt(s))}say('D’accord, on baisse d’1 km/h jusqu’à la fin de la séance.','ok')};
+$('bPain').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;finish(false,'douleur')};
+$('bPlus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.min(cap(),s.v+.5));renderStep();if(running)rampTo(tgt(s))};
+$('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.max(3,s.v-.5));renderStep();if(running)rampTo(tgt(s))};
+
+let lastRec=null,lastTest=null,lastBadges=[];
+function finish(ok,reason){
+  if(ending)return;ending=true;running=false;clearInterval(timer);rampTok++;
+  if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200)}
+  const s=S[X.id],P=PEOPLE[X.id];
+  lastRec={date:dkey(today()),idx:X.idx,title:X.title,ok,reason,km:Math.round(dist)/1000,min:Math.round(runT/6)/10,hard:!!X.hard,tm:started,feel:null};
+  s.log.push(lastRec);lastTest=null;
+  if(X.isTest&&X.result){lastTest={date:lastRec.date,idx:X.idx,t:X.result.t,v:X.result.v};s.tests.push(lastTest);lastRec.test=mmss(X.result.t)}
+  /* Déblocage : uniquement si la séance est allée jusqu'au bout. */
+  if(ok){
+    if(X.maint)s.keep++;
+    else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){s.idx=0;s.cycle++}}
+  }
+  lastBadges=checkBadges(X.id,lastRec,lastTest);touch(X.id);
+  if(reason==='douleur')push(X.id,lastRec);
+  showEnd(reason);
+}
+function endPlayer(){document.body.classList.remove('playing');X=null;view='vNow';renderAll()}
+
+/* ================= fin de séance et ressenti ================= */
+const FEEL=[['Trop facile','#2e9e5b',8],['Facile','#7bb661',5],['Bien','#d9b23a',0],['Dur','#e2862b',-5],['Trop dur','#c8102e',-8]];
+const face=(c,m)=>`<svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="${c}"/><circle cx="14" cy="16" r="2.6" fill="#fff"/><circle cx="26" cy="16" r="2.6" fill="#fff"/><path d="M12 ${26-m/2} Q20 ${26+m} 28 ${26-m/2}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
+function showEnd(reason){
+  const P=PEOPLE[X.id],s=S[X.id];let h='';view='vEnd';showView('vEnd');scrollTo(0,0);
+  if(reason==='douleur'){
+    h=`<h2>On se repose</h2><p style="font-size:20px">${P.kid?'On arrête là. Va le dire à un adulte et parlez-en ensemble. On reprendra seulement quand tu n’auras plus mal.':'On arrête là. Repos, et si la douleur persiste, demande l’avis d’un professionnel de santé avant de reprendre.'}</p><p class="mute">La séance reste à faire : elle t’attendra.</p><button class="go" id="bBack">Retour</button>`;
+    $('endC').innerHTML=h;$('bBack').onclick=endPlayer;return;
+  }
+  if(lastTest){
+    const prev=s.tests.slice(0,-1).map(t=>t.t),pb=prev.length?Math.min(...prev):null;
+    h+=`<h2>Test terminé, bravo ${P.name} !</h2><div class="big num">${mmss(lastTest.t)}</div><p style="margin:0">${kmh(lastTest.v)} km/h de moyenne sur ${fr(P.testDist/1000)} km.${pb?(lastTest.t<pb?` Record battu de ${Math.round(pb-lastTest.t)} s !`:` Ton record reste ${mmss(pb)}.`):''}</p>`;
+    if(P.kid)h+=`<p style="font-weight:600">${esc(rankTxt(X.id,lastTest.t))}</p>`;
+    if(X.id==='romain')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
+    h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
+  }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${P.name} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
+  h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
+  if(lastBadges.length)h+=`<ul class="newb">${lastBadges.map(b=>`<li class="badge">${medal('var(--gold)')}<span>Nouveau badge : ${esc(b)}</span></li>`).join('')}</ul>`;
+  h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
+  $('endC').innerHTML=h;
+  $('feel').onclick=e=>{const b=e.target.closest('button');if(!b)return;applyFeel(+b.dataset.f);$('feel').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('bBack').disabled=false};
+  $('bBack').onclick=endPlayer;
+}
+function applyFeel(f){
+  const s=S[X.id],seq=SEQ[X.id];if(lastRec.feel)return;lastRec.feel=f;
+  let m='Merci ! C’est noté.';
+  if(lastRec.ok&&!lastTest){
+    s.sh=f===5?s.sh+1:0;s.se=f===1?s.se+1:0;
+    if(s.sh>=2){s.sh=0;let j=X.idx;if(seq[j]&&seq[j].test)j--;if(j>=0&&!X.maint){s.idx=j;m=`Deux séances trop dures de suite : on refait « ${seq[j].t} » avant d’avancer.`}}
+    if(s.se>=3){s.se=0;s.bonus=r1(s.bonus+.3);m='Trois séances trop faciles : toutes les allures augmentent de 0,3 km/h !'}
+  }
+  touch(X.id);push(X.id,lastRec);$('fMsg').textContent=m;
+}
+
+/* ================= synchronisation (Google Sheets) ================= */
+let syncUrl='';try{syncUrl=localStorage.getItem('famille-sync-url')||''}catch(e){}
+try{const u=new URLSearchParams(location.search).get('sync');if(u&&/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){syncUrl=u;localStorage.setItem('famille-sync-url',u);history.replaceState(null,'',location.pathname)}}catch(e){}
+let dirty=new Set();try{dirty=new Set(JSON.parse(localStorage.getItem('famille-dirty')||'[]'))}catch(e){}
+const saveDirty=()=>{try{localStorage.setItem('famille-dirty',JSON.stringify([...dirty]))}catch(e){}};
+function syncUi(t,c){const p=$('syncP');p.textContent=t;p.className='sync'+(c?' '+c:'')}
+async function pull(){
+  if(!syncUrl){syncUi('Synchro non réglée');return}
+  try{syncUi('Synchronisation…');const r=await fetch(syncUrl+(syncUrl.includes('?')?'&':'?')+'a=get',{cache:'no-store'});const j=await r.json();
+    let ch=false;for(const id of IDS){const rem=j.profiles&&j.profiles[id];if(rem&&rem.updated>(S[id].updated||0)&&!dirty.has(id)){S[id]={...blank(),...rem};ch=true}}
+    if(ch){saveLocal();if(!document.body.classList.contains('playing'))renderAll()}
+    for(const id of[...dirty])await push(id,null);
+    syncUi(dirty.size?'Synchro en attente':'Synchronisé','on'+(dirty.size?' err':''));
+  }catch(e){syncUi('Synchro impossible (hors ligne ?)','err')}
+}
+async function push(id,log){
+  if(!syncUrl)return;dirty.add(id);saveDirty();
+  try{const r=await fetch(syncUrl,{method:'POST',body:JSON.stringify({person:id,name:PEOPLE[id].name,state:S[id],log:log?{date:log.date,title:log.title,ok:log.ok,min:log.min||0,km:log.km||0,feel:log.feel?FEEL[log.feel-1][0]:'',test:log.test||''}:null})});
+    const j=await r.json();if(j.ok){dirty.delete(id);saveDirty();syncUi('Synchronisé','on')}else throw 0}
+  catch(e){syncUi('Synchro en attente','err')}
+}
+const GS=`// Programme famille : synchronisation avec ce Google Sheets
+function feuille(nom, entete) {
+  const ss = SpreadsheetApp.getActive();
+  let f = ss.getSheetByName(nom);
+  if (!f) { f = ss.insertSheet(nom); f.appendRow(entete); }
+  return f;
+}
+function sortie(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function doGet() {
+  const f = feuille('Etat', ['Profil', 'Mis à jour', 'Etat (ne pas modifier)']);
+  const v = f.getDataRange().getValues(), profils = {};
+  for (let i = 1; i < v.length; i++) { try { profils[v[i][0]] = JSON.parse(v[i][2]); } catch (e) {} }
+  return sortie({ ok: true, profiles: profils });
+}
+function doPost(e) {
+  const b = JSON.parse(e.postData.contents);
+  const verrou = LockService.getScriptLock(); verrou.waitLock(10000);
+  try {
+    const f = feuille('Etat', ['Profil', 'Mis à jour', 'Etat (ne pas modifier)']);
+    const v = f.getDataRange().getValues(); let ligne = -1;
+    for (let i = 1; i < v.length; i++) if (v[i][0] === b.person) ligne = i + 1;
+    const val = [b.person, new Date(), JSON.stringify(b.state)];
+    if (ligne > 0) f.getRange(ligne, 1, 1, 3).setValues([val]); else f.appendRow(val);
+    if (b.log) feuille('Séances', ['Date', 'Qui', 'Séance', 'Terminée', 'Minutes', 'Km', 'Ressenti', 'Test'])
+      .appendRow([b.log.date, b.name, b.log.title, b.log.ok ? 'oui' : 'non', b.log.min, b.log.km, b.log.feel, b.log.test]);
+  } finally { verrou.releaseLock(); }
+  return sortie({ ok: true });
+}`;
+function renderSet(){
+  const link=syncUrl?location.origin+location.pathname+'?sync='+encodeURIComponent(syncUrl):'';
+  $('vSet').innerHTML=`<div class="card"><h2>Synchronisation entre téléphones</h2>
+  <p class="mute">La progression de chacun est enregistrée dans un Google Sheets à toi. Chaque téléphone voit la même séance à faire.</p>
+  ${syncUrl?`<p class="done">Synchro réglée sur ce téléphone.</p><div class="inl"><button id="bCopyLink" style="background:var(--blue)">Copier le lien pour les autres téléphones</button><button id="bPull">Synchroniser maintenant</button></div>
+  <p class="mute">Envoie ce lien par SMS à Barbara : en l’ouvrant dans Chrome, son téléphone est réglé automatiquement.</p>`:''}
+  <h3 style="margin-top:14px">Mise en place (une seule fois, 5 minutes)</h3>
+  <ol class="steps"><li>Sur ordinateur, crée un Google Sheets vide nommé « Programme famille ».</li>
+  <li>Menu <b>Extensions › Apps Script</b>. Efface tout et colle le code ci-dessous (bouton Copier).</li>
+  <li><b>Déployer › Nouveau déploiement</b>, type <b>Application Web</b>. « Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b>. Valide et autorise l’accès à ton compte.</li>
+  <li>Copie l’<b>URL de l’application Web</b> (elle se termine par /exec) et colle-la ci-dessous.</li></ol>
+  <div class="inl"><div style="flex:1 1 240px"><label for="sUrl">URL de l’application Web</label><input id="sUrl" value="${esc(syncUrl)}" placeholder="https://script.google.com/macros/s/…/exec"></div><button id="bSaveUrl" style="background:var(--rec)">Enregistrer</button></div>
+  <div class="inl"><button id="bCopyGs">Copier le code Apps Script</button></div>
+  <pre><code>${esc(GS)}</code></pre>
+  <p class="mute">Quiconque a l’adresse /exec peut lire et écrire les données : garde-la pour la famille. Aucun poids ni donnée de santé n’y est enregistré.</p></div>
+  <div class="card"><h3>Sauvegarde</h3><div class="inl"><button id="bExp" style="background:var(--blue)">Exporter (JSON)</button><label class="file">Importer<input type="file" id="fImp" accept="application/json,.json"></label></div></div>`;
+  const cpy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok,'ok')}catch(e){say('Copie impossible : sélectionne le texte à la main.','err')}};
+  $('bCopyGs').onclick=()=>cpy(GS,'Code copié.');
+  if($('bCopyLink'))$('bCopyLink').onclick=()=>cpy(link,'Lien copié : envoie-le aux autres téléphones.');
+  if($('bPull'))$('bPull').onclick=pull;
+  $('bSaveUrl').onclick=()=>{const u=$('sUrl').value.trim();if(u&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(u)){say('Cette adresse ne ressemble pas à une URL Apps Script.','err');return}
+    syncUrl=u;try{u?localStorage.setItem('famille-sync-url',u):localStorage.removeItem('famille-sync-url')}catch(e){}
+    if(u){for(const id of IDS)if(S[id].updated)dirty.add(id);saveDirty();pull()}renderSet()};
+  $('bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download=`programme-famille-${dkey(today())}.json`;document.body.appendChild(a);a.click();a.remove()};
+  $('fImp').onchange=async e=>{try{const s=JSON.parse(await e.target.files[0].text());for(const id of IDS)if(s[id]){S[id]={...blank(),...s[id],updated:Date.now()};dirty.add(id)}saveLocal();saveDirty();pull();say('Données importées.','ok')}catch(x){say('Fichier non reconnu.','err')}};
+}
+
+/* ================= sons, écran allumé ================= */
+let ac=null,wake=null,vid=null;
+function ensureAudio(){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(f,d){if(!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const MEDIA={"webm":"data:video/webm;base64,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","mp4":"data:video/mp4;base64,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"};
+function awakeUi(ok){const a=$('awake');a.textContent=ok?'Écran maintenu allumé':'Touche l’écran pour l’empêcher de se mettre en veille';a.className='awake'+(ok?' on':'')}
+async function keepAwake(){
+  if(document.visibilityState!=='visible')return;
+  try{if(navigator.wakeLock){if(!wake){wake=await navigator.wakeLock.request('screen');wake.addEventListener('release',()=>{wake=null})}awakeUi(true);return}}catch(e){}
+  try{if(!vid){vid=document.createElement('video');vid.setAttribute('playsinline','');vid.muted=true;vid.loop=true;vid.style.cssText='position:fixed;width:1px;height:1px;opacity:0.01;left:0;bottom:0;pointer-events:none';
+      for(const[t,src]of[['webm',MEDIA.webm],['mp4',MEDIA.mp4]]){const s=document.createElement('source');s.src=src;s.type='video/'+t;vid.appendChild(s)}document.body.appendChild(vid)}
+    await vid.play();awakeUi(true)}catch(e){awakeUi(false)}
+}
+document.addEventListener('pointerdown',()=>{ensureAudio();keepAwake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(!document.body.classList.contains('playing'))pull()}});
+
+/* ================= Bluetooth FTMS ================= */
+let dev=null,cp=null,q=Promise.resolve(),hrDev=null;
+const live={v:null,i:null,hr:null};
+function say(t,c){const s=$('status');s.textContent=t;s.className='status'+(c?' '+c:'')}
+function send(bytes){q=q.then(async()=>{if(!cp)return;const v=new Uint8Array(bytes);if(cp.writeValueWithResponse)await cp.writeValueWithResponse(v);else await cp.writeValue(v);await sleep(120)}).catch(e=>say('Commande refusée par le tapis ('+e.message+')','err'));return q}
+function onCp(e){const d=e.target.value;if(d.getUint8(0)!==0x80)return;const op=d.getUint8(1),res=d.getUint8(2);
+  if(res===0x05){send([0x00]).then(()=>{if(running&&X&&idx>=0){setSpeed(cmdV);setIncl(X.steps[idx].i)}})}
+  else if(res!==0x01&&(op===0x02||op===0x03))say('Le tapis refuse ce réglage (code '+res+'). Règle-le à la main.','err')}
+function onTd(e){try{const d=e.target.value;let f=d.getUint16(0,true),o=2;if(!(f&1)){live.v=d.getUint16(o,true)/100;o+=2}if(f&2)o+=2;if(f&4)o+=3;if(f&8){live.i=d.getInt16(o,true)/10;o+=4}
+  if(f&16)o+=4;if(f&32)o+=1;if(f&64)o+=1;if(f&128)o+=5;if(f&256&&!hrDev){const h=d.getUint8(o);if(h)live.hr=h}drawLive()}catch(err){}}
+function drawLive(){const p=[];if(live.v!==null)p.push(`<span>Tapis <b>${kmh(live.v)}</b> km/h</span>`);if(live.i!==null)p.push(`<span><b>${fr(live.i)}</b> %</span>`);if(live.hr)p.push(`<span>Cœur <b>${live.hr}</b> bpm</span>`);$('live').innerHTML=p.join('')}
+const noBle=()=>say('Bluetooth indisponible ici. Ouvre cette page dans Chrome sur Android, Bluetooth et localisation activés.','err');
+$('bConn').onclick=async()=>{if(!navigator.bluetooth)return noBle();
+  try{say('Recherche du tapis…');dev=await navigator.bluetooth.requestDevice({filters:[{services:[0x1826]},{namePrefix:'DOMYOS'},{namePrefix:'Domyos'},{namePrefix:'T900'}],optionalServices:[0x1826]});
+    dev.addEventListener('gattserverdisconnected',()=>{cp=null;live.v=null;say('Tapis déconnecté : mode guidé.','err');$('bConn').textContent='Reconnecter le tapis'});
+    const ft=await(await dev.gatt.connect()).getPrimaryService(0x1826);cp=await ft.getCharacteristic(0x2ad9);await cp.startNotifications();cp.addEventListener('characteristicvaluechanged',onCp);
+    try{const td=await ft.getCharacteristic(0x2acd);await td.startNotifications();td.addEventListener('characteristicvaluechanged',onTd)}catch(e){}
+    await send([0x00]);say('Tapis connecté : '+(dev.name||'T900D')+'. Il suivra les séances tout seul.','ok');$('bConn').textContent='Tapis connecté'}
+  catch(e){cp=null;if(e.name==='NotFoundError')say('Aucun tapis choisi. Vérifie qu’il est allumé et que Kinomap n’y est pas connecté.','err');else if(e.name==='SecurityError'||e.name==='NotAllowedError')noBle();else say('Connexion impossible : '+e.message,'err')}};
+$('bHr').onclick=async()=>{if(!navigator.bluetooth)return noBle();
+  try{hrDev=await navigator.bluetooth.requestDevice({filters:[{services:['heart_rate']}]});const c=await(await(await hrDev.gatt.connect()).getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+    await c.startNotifications();c.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;live.hr=d.getUint8(0)&1?d.getUint16(1,true):d.getUint8(1);drawLive()});$('bHr').textContent='Cardio connecté'}
+  catch(e){hrDev=null;if(e.name==='SecurityError')noBle();else if(e.name!=='NotFoundError')say('Ceinture : '+e.message,'err')}};
+
+window.__fam={S:()=>S,build,paces,current,SEQ,PEOPLE,estDur,rankTxt};
+renderAll();keepAwake();pull();
+}
+</script>
+</body>
+</html>
