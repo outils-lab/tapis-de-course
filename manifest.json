@@ -1,6 +1,6 @@
 {
-  "name": "Programme famille – tapis de course",
-  "short_name": "Le Lièvre",
+  "name": "Tapis De Course",
+  "short_name": "Tapis De Course",
   "description": "Séances de course sur tapis pour Romain, Barbara, Raphaël et Nina.",
   "lang": "fr",
   "start_url": "./programme.html",
