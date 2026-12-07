@@ -220,9 +220,9 @@ const PEOPLE={
   barbara:{name:'Barbara',adult:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
     goal:'Perte de poids : bouger 30 min avec plaisir, de plus en plus facilement',sub:'Brûler, progresser, sans se casser'},
   raphael:{name:'Raphaël',kid:true,fem:false,cap:15,icap:6,rec:5,testDist:1500,defV:11.5,perWeek:1,
-    goalT:420,bonusT:390,lineTop:420,linePod:390,catLabel:'garçons benjamins',ref:[385,387,409,419,422,424,458,530,646],refN:9,sub:'Tiziana 2027 · objectif 7:00'},
+    goalT:405,bonusT:385,lineTop:420,linePod:385,catLabel:'garçons benjamins 2027',ref:[360,362,409,412,414,419,420,422,440,456],sub:'Tiziana 2027 · objectif 6:45'},
   nina:{name:'Nina',kid:true,fem:true,cap:12.5,icap:6,rec:4.5,testDist:1500,defV:9.5,perWeek:1,
-    goalT:530,bonusT:495,lineTop:536,linePod:497,catLabel:'filles poussines',ref:[425,450,497,500,500,530,532,532,536,618],refN:14,sub:'Tiziana 2027 · objectif 8:50'}
+    goalT:510,bonusT:495,lineTop:525,linePod:495,catLabel:'filles poussines 2027',ref:[450,497,500,500,530,532,536,618,642,646],sub:'Tiziana 2027 · objectif 8:30'}
 };
 const IDS=Object.keys(PEOPLE);
 
@@ -378,7 +378,7 @@ function paces(id,idx){
   if(P.kid){
     const vT=last?last.v:P.defV,sT=last?Math.min(last.idx,11):1,vGoal=5400/P.goalT,vBonus=5400/P.bonusT;
     let target=vGoal;if(vT>=vGoal)target=vBonus;if(vT>=vBonus)target=vT;
-    const f=clamp((idx-sT)/(12-sT),0,1),course=vT+(target-vT)*f+b;
+    const f=clamp((idx-sT)/(12-sT),0,1),course=vT+Math.min((target-vT)*f,.2*Math.max(0,idx-sT))+b;
     return{test:vT,course,end:.725*vT+b,rapide:course*1.075,est:!last};
   }
   if(id==='romain'){
@@ -476,8 +476,8 @@ function renderPlan(){
 /* ================= progrès ================= */
 function rankTxt(id,t){
   const K=PEOPLE[id],r=K.ref.filter(x=>x<t).length+1,cl=K.fem?'classée':'classé';
-  if(r>K.ref.length)return K.ref.length<K.refN?`Ce temps t'aurait ${cl} au-delà de la ${K.ref.length}e place sur ${K.refN} ${K.catLabel} en 2026.`:`Ce temps t'aurait ${cl} après les ${K.refN} ${K.catLabel} de 2026.`;
-  return`Ce temps t'aurait ${cl} ${r===1?(K.fem?'1re':'1er'):r+'e'} sur ${K.refN} ${K.catLabel} en 2026.`;
+  if(r>K.ref.length)return`Ce temps t'aurait ${cl} au-delà de la ${K.ref.length}e place des ${K.catLabel} (course 2026).`;
+  return`Ce temps t'aurait ${cl} ${r===1?(K.fem?'1re':'1er'):r+'e'} des ${K.catLabel} (course 2026).`;
 }
 const pred10=v=>10/(v*Math.pow(.3,.06))*3600;
 const medal=c=>`<svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M9 0h6l4 12h-6zM25 0h-6l-4 12h6z" fill="var(--run)"/><circle cx="17" cy="25" r="13" fill="${c}"/><circle cx="17" cy="25" r="8.5" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"/></svg>`;
@@ -489,10 +489,10 @@ function renderProg(){
   if(P.kid)st4=`<div class="stat"><small>Meilleur 1,5 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Allure course</small><span class="num">${kmh(Math.min(P.cap,p.course))}</span> km/h</div><div class="stat"><small>Allure endurance</small><span class="num">${kmh(p.end)}</span> km/h</div>`;
   else if(who==='romain')st4=`<div class="stat"><small>10 km prévu</small><span class="num">${hms(10/p.pred10*3600)}</span></div><div class="stat"><small>VMA estimée</small><span class="num">${kmh(p.vma)}</span> km/h</div><div class="stat"><small>Seuil</small><span class="num">${kmh(p.seuil)}</span> km/h</div>`;
   else st4=`<div class="stat"><small>Meilleur 2 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Footing</small><span class="num">${kmh(p.ef)}</span> km/h</div><div class="stat"><small>Rapide</small><span class="num">${kmh(p.rapide)}</span> km/h</div>`;
-  let h=`<div class="card"><h2>${P.name}</h2><p class="mute" style="margin:0">${esc(P.kid?`Objectif Top 10 : ${mmss(P.goalT)} · Bonus podium : ${mmss(P.bonusT)} · Vitesse max ${fr(P.cap)} km/h`:P.goal)}</p>
+  let h=`<div class="card"><h2>${P.name}</h2><p class="mute" style="margin:0">${esc(P.kid?`Objectif : ${mmss(P.goalT)} (${kmh(5400/P.goalT)} km/h) · Top 10 : ${mmss(P.lineTop)} · Podium : ${mmss(P.linePod)} · Vitesse max ${fr(P.cap)} km/h`:P.goal)}</p>
   <div class="stats">${st4}<div class="stat"><small>Km parcourus</small><span class="num">${fr(km.toFixed(1))}</span></div><div class="stat"><small>Minutes d’effort</small><span class="num">${Math.round(mins)}</span></div><div class="stat"><small>Séances faites</small><span class="num">${s.log.filter(l=>l.ok&&l.tm).length}</span></div></div>
   ${p.est?'<p class="mute">Allures provisoires jusqu’au premier test.</p>':''}${P.kid&&best?`<p>${esc(rankTxt(who,best))}</p>`:''}</div>
-  <div class="card"><h3>${P.kid?'Tests 1,5 km':who==='romain'?'10 km prévu après chaque test':'Tests 2 km'}</h3><p class="mute" style="margin:0">Plus le point est haut, plus c’est rapide.${P.kid?` Lignes : Top 10 (${mmss(P.lineTop)}) et Podium (${mmss(P.linePod)}) des ${P.catLabel} 2026.`:who==='romain'?' Lignes : objectif 1 h et « facile » 55 min.':''}</p>
+  <div class="card"><h3>${P.kid?'Tests 1,5 km':who==='romain'?'10 km prévu après chaque test':'Tests 2 km'}</h3><p class="mute" style="margin:0">Plus le point est haut, plus c’est rapide.${P.kid?` Lignes : Top 10 (${mmss(P.lineTop)}), Objectif (${mmss(P.goalT)}) et Podium (${mmss(P.linePod)}) des ${P.catLabel}.`:who==='romain'?' Lignes : objectif 1 h et « facile » 55 min.':''}</p>
   <div class="fig"><svg id="chart" role="img" aria-label="Résultats des tests"></svg></div>
   <div class="inl"><div style="width:130px"><label for="mT">Test fait dehors (min:s)</label><input id="mT" placeholder="${P.kid?'8:40':who==='romain'?'18:30':'14:00'}" inputmode="numeric"></div><button id="bMT" style="background:var(--rec)">Ajouter</button></div></div>
   <div class="card"><h3>Badges</h3>${s.badges.length?`<div class="badges">${s.badges.map((b,i)=>`<div class="badge">${medal(['var(--gold)','#9aa4ad','#b0703a'][i%3])}<span>${esc(b.l)}</span></div>`).join('')}</div>`:'<p class="mute">Le premier badge arrive dès la première séance !</p>'}</div>
@@ -508,7 +508,7 @@ function drawChart(){
   const sv=$('chart');if(!sv||$('vProg').hidden)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
   const P=PEOPLE[who],Ts=S[who].tests;
   const pts=Ts.map(t=>who==='romain'?pred10(t.v):t.t);
-  const lines=P.kid?[[P.linePod,'var(--gold)','Podium'],[P.lineTop,'var(--rec)','Top 10']]:who==='romain'?[[3300,'var(--gold)','Facile'],[3600,'var(--rec)','Objectif']]:[];
+  const lines=P.kid?[[P.linePod,'var(--gold)','Podium'],[P.goalT,'var(--run)','Objectif'],[P.lineTop,'var(--rec)','Top 10']]:who==='romain'?[[3300,'var(--gold)','Facile'],[3600,'var(--rec)','Objectif']]:[];
   const vals=[...lines.map(l=>l[0]),...pts];if(!vals.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">Les tests apparaîtront ici</text>`;return}
   const stepT=who==='romain'?300:30,lo=Math.floor((Math.min(...vals)-stepT/2)/stepT)*stepT,hi=Math.ceil((Math.max(...vals)+stepT/2)/stepT)*stepT;
   const L=50,R=10,Tp=12,B=26,n=Math.max(4,Ts.length),x=i=>L+(W-L-R)*(n===1?.5:i/(n-1)),y=t=>Tp+(H-Tp-B)*(t-lo)/(hi-lo);
@@ -537,7 +537,7 @@ function checkBadges(id,rec,test){
     const nt=s.tests.length,prev=s.tests.slice(0,-1).map(t=>t.t);
     add('t'+nt,nt===1?'Premier test chronométré':`Test n°${nt} terminé`);
     if(prev.length&&test.t<Math.min(...prev))add('rec'+nt,`Record battu : ${Math.round(Math.min(...prev)-test.t)} s de mieux`);
-    if(P.kid){if(test.t<=P.lineTop)add('top10','Temps du Top 10 atteint');if(test.t<=P.linePod)add('podium','Temps du podium atteint')}
+    if(P.kid){if(test.t<=P.lineTop)add('top10','Temps du Top 10 atteint');if(test.t<=P.goalT)add('goal','Objectif atteint : '+mmss(P.goalT));if(test.t<=P.linePod)add('podium','Temps du podium atteint')}
     if(id==='romain'){const p10=pred10(test.v);if(p10<=3600)add('h1','10 km prévu sous l’heure');if(p10<=3300)add('h55','10 km prévu en 55 min : facile !')}
   }
   return out;
