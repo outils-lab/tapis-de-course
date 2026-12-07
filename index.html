@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fractionné T900D</title>
-<meta name="claude:search" content="Pilote de séance de fractionné de 20 minutes pour tapis de course connecté en Bluetooth. La page enchaîne échauffement, côtes rapides, récupérations, finish et retour au calme, et envoie vitesse et inclinaison au tapis. Grand chrono façon tableau de stade, frise des segments, bips avant chaque changement, écran maintenu allumé.">
+<meta name="claude:search" content="Pilote de séance de fractionné de 20 minutes pour tapis de course connecté en Bluetooth. La page enchaîne échauffement, côtes rapides, récupérations, finish et retour au calme, et envoie vitesse et inclinaison au tapis. Grand chrono façon tableau de stade, frise des segments, bips avant chaque changement, écran maintenu allumé, un profil de réglages par membre de la famille.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -46,6 +46,12 @@ h1{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
   </div>
 </header>
 <p class="status" id="status">Tapis non connecté : la séance marche aussi en mode guidé (tu règles, la page t'annonce les changements).</p>
+<style>
+.who{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.who button{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:48px;font-size:16px;padding:0 6px}
+.who button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<div class="who" id="who" role="group" aria-label="Profil"></div>
 <p class="awake" id="awake">Touche l'écran une fois pour l'empêcher de se mettre en veille</p>
 
 <style>
@@ -110,13 +116,15 @@ input{width:100%;font:600 18px Barlow,sans-serif;min-height:46px;border:1px soli
 <details id="set">
   <summary>Réglages de la séance</summary>
   <div class="grid">
+    <div><label for="sWarm">Échauffement (km/h)</label><input id="sWarm" type="number" step="0.5" min="1" max="12" inputmode="decimal"></div>
     <div><label for="sFast">Côtes rapides (km/h)</label><input id="sFast" type="number" step="0.5" min="3" max="18" inputmode="decimal"></div>
     <div><label for="sRec">Récup (km/h)</label><input id="sRec" type="number" step="0.5" min="3" max="12" inputmode="decimal"></div>
     <div><label for="sFin">Finish (km/h)</label><input id="sFin" type="number" step="0.5" min="3" max="18" inputmode="decimal"></div>
     <div><label for="sHill">Côte blocs 1-4 (%)</label><input id="sHill" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
     <div><label for="sHill2">Côte blocs 5-6 (%)</label><input id="sHill2" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
+    <div><label for="sCool">Retour au calme (km/h)</label><input id="sCool" type="number" step="0.5" min="1" max="10" inputmode="decimal"></div>
   </div>
-  <p class="plan">4 min d'échauffement à 7,5 km/h, 6 × (1 min de côte rapide + 1 min de récup à plat), 2 min de finish à 1 %, 2 min de retour au calme à 6 km/h.</p>
+  <p class="plan" id="planTxt"></p>
   <button class="b-reset" id="bDef">Remettre les valeurs de départ</button>
 </details>
 
@@ -124,19 +132,33 @@ input{width:100%;font:600 18px Barlow,sans-serif;min-height:46px;border:1px soli
 <script>
 {
 const $=id=>document.getElementById(id);
-const DEF={fast:11,rec:7,fin:12,hill:4,hill2:6};
-let S={...DEF};
-try{const s=JSON.parse(localStorage.getItem('fract-t900d')||'null');if(s)S={...DEF,...s}}catch(e){}
-const fields={sFast:'fast',sRec:'rec',sFin:'fin',sHill:'hill',sHill2:'hill2'};
+/* Profils : valeurs de départ provisoires, en attendant les objectifs de chacun. */
+const WHO=['Romain','Barbara','Raphaël','Nina'];
+const DEFS={
+  'Romain': {warm:7.5,fast:11,rec:7,fin:12,hill:4,hill2:6,cool:6},
+  'Barbara':{warm:6,fast:9,rec:6,fin:10,hill:3,hill2:4,cool:5},
+  'Raphaël':{warm:5,fast:8,rec:5,fin:9,hill:2,hill2:3,cool:4},
+  'Nina':   {warm:4,fast:6.5,rec:4.5,fin:7,hill:1,hill2:2,cool:3.5}
+};
+let ALL={},cur='Romain';
+try{
+  ALL=JSON.parse(localStorage.getItem('tapis-profils')||'{}')||{};
+  const old=JSON.parse(localStorage.getItem('fract-t900d')||'null');if(old&&!ALL.Romain)ALL.Romain=old;
+  const c=localStorage.getItem('tapis-profil');if(WHO.includes(c))cur=c;
+}catch(e){}
+for(const w of WHO)ALL[w]={...DEFS[w],...(ALL[w]||{})};
+let S=ALL[cur];
+const save=()=>{try{localStorage.setItem('tapis-profils',JSON.stringify(ALL));localStorage.setItem('tapis-profil',cur)}catch(e){}};
+const fields={sWarm:'warm',sFast:'fast',sRec:'rec',sFin:'fin',sHill:'hill',sHill2:'hill2',sCool:'cool'};
 
 function build(){
-  const p=[{n:'Échauffement',d:240,v:7.5,i:1,k:'warm'}];
+  const p=[{n:'Échauffement',d:240,v:S.warm,i:1,k:'warm'}];
   for(let b=1;b<=6;b++){
     p.push({n:`Côte rapide ${b}/6`,d:60,v:S.fast,i:b>4?S.hill2:S.hill,k:'fast'});
     p.push({n:`Récup ${b}/6`,d:60,v:S.rec,i:0,k:'rec'});
   }
   p.push({n:'Finish à fond',d:120,v:S.fin,i:1,k:'fast'});
-  p.push({n:'Retour au calme',d:120,v:6,i:0,k:'cool'});
+  p.push({n:'Retour au calme',d:120,v:S.cool,i:0,k:'cool'});
   return p;
 }
 let P=build();
@@ -335,18 +357,28 @@ $('bHr').onclick=async()=>{
   }catch(e){hrDev=null;if(e.name==='SecurityError')noBle();else if(e.name!=='NotFoundError')say('Ceinture : '+e.message,'err')}
 };
 
-/* ---- réglages ---- */
+/* ---- profils et réglages ---- */
+function fillFields(){for(const [id,k] of Object.entries(fields))$(id).value=S[k]}
+function refresh(){
+  $('planTxt').textContent=`Profil ${cur} : 4 min d'échauffement à ${fr(S.warm)} km/h, 6 × (1 min de côte à ${fr(S.fast)} km/h + 1 min de récup à ${fr(S.rec)} km/h), 2 min de finish à ${fr(S.fin)} km/h, 2 min de retour au calme à ${fr(S.cool)} km/h.`;
+  document.querySelector('h1').textContent='Fractionné · '+cur;
+  $('who').innerHTML=WHO.map(w=>`<button type="button" data-w="${w}" aria-pressed="${w===cur}">${w}</button>`).join('');
+  if(!started){P=build();show();$('clock').textContent='20:00'}
+}
+$('who').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(started){say('Arrête la séance en cours avant de changer de profil.','err');return}
+  cur=b.dataset.w;S=ALL[cur];save();fillFields();refresh();
+});
 for(const [id,k] of Object.entries(fields)){
-  $(id).value=S[k];
   $(id).addEventListener('change',()=>{
     const v=parseFloat($(id).value);if(isNaN(v))return;
-    S[k]=v;try{localStorage.setItem('fract-t900d',JSON.stringify(S))}catch(e){}
-    if(!started){P=build();show()}
+    S[k]=v;save();refresh();
   });
 }
-$('bDef').onclick=()=>{S={...DEF};for(const [id,k] of Object.entries(fields))$(id).value=S[k];try{localStorage.removeItem('fract-t900d')}catch(e){}if(!started){P=build();show()}};
+$('bDef').onclick=()=>{ALL[cur]={...DEFS[cur]};S=ALL[cur];save();fillFields();refresh()};
 
-show();
+fillFields();refresh();
 }
 </script>
 </body>
