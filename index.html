@@ -75,6 +75,8 @@ h1{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
 .t{background:var(--bg);border-radius:12px;padding:10px 12px}
 .t small{display:block;color:var(--mute);font-size:13px}
 .t .num{font-size:44px}.t .u{font-size:18px;color:var(--mute);margin-left:4px}
+.t.wide{grid-column:1/-1}.t.rem{border-left:5px solid var(--gold)}.t.kc{border-left:5px solid var(--run)}
+.targets+.targets{margin-top:10px}
 .next{margin:12px 0 0;color:var(--mute);font-size:15px}
 .next b{color:var(--ink)}
 .live{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:var(--mute)}
@@ -87,6 +89,10 @@ h1{font:800 32px/1.05 "Barlow Condensed",sans-serif;margin:0}
   <div class="targets">
     <div class="t"><small>Vitesse</small><span class="num" id="tV">7,5</span><span class="u">km/h</span></div>
     <div class="t"><small>Inclinaison</small><span class="num" id="tI">1</span><span class="u">%</span></div>
+  </div>
+  <div class="targets">
+    <div class="t rem wide" id="remBox"><small>Reste au total</small><span class="num" id="tRem">20:00</span></div>
+    <div class="t kc" id="kcBox" hidden><small>Calories</small><span class="num" id="tK">0</span><span class="u">kcal</span></div>
   </div>
   <p class="next" id="next">Ensuite : <b>Échauffement</b></p>
   <div class="live" id="live"></div>
@@ -135,6 +141,7 @@ input{width:100%;font:600 18px Barlow,sans-serif;min-height:46px;border:1px soli
     <div><label for="sHill">Côte blocs 1-4 (%)</label><input id="sHill" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
     <div><label for="sHill2">Côte blocs 5-6 (%)</label><input id="sHill2" type="number" step="1" min="0" max="10" inputmode="numeric"></div>
     <div><label for="sCool">Retour au calme (km/h)</label><input id="sCool" type="number" step="0.5" min="1" max="10" inputmode="decimal"></div>
+    <div id="kgBox" hidden><label for="sKg">Poids pour les calories (kg)</label><input id="sKg" type="number" step="0.5" min="30" max="150" inputmode="decimal"></div>
   </div>
   <p class="plan" id="planTxt"></p>
   <button class="b-reset" id="bDef">Remettre les valeurs de départ</button>
@@ -178,7 +185,13 @@ const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60
 const fr=n=>String(n).replace('.',',');
 
 /* ---- état séance ---- */
-let idx=-1,segStart=0,pausedAt=0,running=false,started=false,timer=null,lastBeep=-1,wake=null;
+let idx=-1,segStart=0,pausedAt=0,running=false,started=false,timer=null,lastBeep=-1,wake=null,kcal=0,lastTick=0;
+/* Calories (profil Barbara) : équations ACSM sur tapis (marche ≤ 6,5 km/h, course au-delà), poids gardé sur ce téléphone. */
+const KG_KEY='tapis-poids-barbara';
+const getKg=()=>{try{const v=parseFloat(localStorage.getItem(KG_KEY));return v>=30&&v<=150?v:0}catch(e){return 0}};
+const kcalMin=(v,i,kg)=>{const S=v*1000/60,G=Math.max(0,i)/100,vo2=v<=6.5?.1*S+1.8*S*G+3.5:.2*S+.9*S*G+3.5;return vo2*kg/1000*5};
+const totalDur=()=>P.reduce((a,s)=>a+s.d,0);
+function drawKcal(){const on=cur==='Barbara';$('kcBox').hidden=!on;$('remBox').classList.toggle('wide',!on);$('tK').textContent=getKg()?Math.round(kcal):'–'}
 
 function drawTl(){
   const maxV=Math.max(...P.map(s=>s.v));
@@ -201,6 +214,9 @@ function tick(){
   const left=segLeft();
   $('clock').textContent=fmt(left);
   $('elap').textContent=fmt(elapsed())+' écoulé';
+  $('tRem').textContent=fmt(totalDur()-elapsed());
+  const now=performance.now(),dt=Math.min(1,(now-lastTick)/1000);lastTick=now;
+  if(cur==='Barbara'){const kg=getKg(),s=P[idx],v=(cp&&live.v!==null)?live.v:s.v,inc=(cp&&live.i!==null)?live.i:s.i;if(kg&&v>0)kcal+=kcalMin(v,inc,kg)*dt/60;drawKcal()}
   const sec=Math.ceil(left);
   if(sec<=3&&sec>0&&sec!==lastBeep&&P[idx+1]){lastBeep=sec;beep(660,.12)}
   if(left<=0){
@@ -214,7 +230,7 @@ function goto(j){
 }
 async function begin(){
   if(!started){
-    started=true;idx=0;show();
+    started=true;idx=0;kcal=0;drawKcal();show();
     $('clock').textContent=fmt(P[0].d);
     if(cp){
       say('Démarrage du tapis…');
@@ -229,7 +245,7 @@ async function begin(){
     if(cp){await send([0x07]);await sleep(1500);applyTargets()}
   }
   $('bGo').textContent='Pause';$('bGo').classList.add('pause');$('bSkip').disabled=false;
-  clearInterval(timer);timer=setInterval(tick,250);
+  lastTick=performance.now();clearInterval(timer);timer=setInterval(tick,250);
 }
 function pause(){
   running=false;pausedAt=performance.now();
@@ -239,7 +255,7 @@ function pause(){
 function resetUi(){
   clearInterval(timer);running=false;started=false;idx=-1;
   $('bGo').textContent='Démarrer la séance';$('bGo').classList.remove('pause');$('bSkip').disabled=true;
-  $('clock').textContent='20:00';$('elap').textContent='0:00 écoulé';
+  $('clock').textContent='20:00';$('elap').textContent='0:00 écoulé';$('tRem').textContent=fmt(totalDur());
   show();releaseAwake();
 }
 function stopAll(){
@@ -249,7 +265,8 @@ function stopAll(){
 function finish(){
   if(cp)send([0x08,0x01]);
   beep(880,.15);setTimeout(()=>beep(1320,.4),200);
-  resetUi();$('segName').textContent='Bravo, séance terminée !';$('clock').textContent='0:00';
+  const k=Math.round(kcal);resetUi();$('segName').textContent='Bravo, séance terminée !';$('clock').textContent='0:00';$('tRem').textContent='0:00';
+  if(cur==='Barbara'&&getKg()){kcal=k;drawKcal();say(`Environ ${k} kcal dépensées.`,'ok')}
 }
 
 $('bGo').onclick=()=>{ensureAudio();running?pause():begin()};
@@ -375,7 +392,9 @@ function refresh(){
   $('planTxt').textContent=`Profil ${cur} : 4 min d'échauffement à ${fr(S.warm)} km/h, 6 × (1 min de côte à ${fr(S.fast)} km/h + 1 min de récup à ${fr(S.rec)} km/h), 2 min de finish à ${fr(S.fin)} km/h, 2 min de retour au calme à ${fr(S.cool)} km/h.`;
   document.querySelector('h1').textContent='Fractionné · '+cur;
   $('who').innerHTML=WHO.map(w=>`<button type="button" data-w="${w}" aria-pressed="${w===cur}">${w}</button>`).join('');
-  if(!started){P=build();show();$('clock').textContent='20:00'}
+  $('kgBox').hidden=cur!=='Barbara';$('sKg').value=getKg()||'';
+  if(!started){P=build();show();$('clock').textContent='20:00';$('tRem').textContent=fmt(totalDur());kcal=0}
+  drawKcal();
 }
 $('who').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -388,6 +407,7 @@ for(const [id,k] of Object.entries(fields)){
     S[k]=v;save();refresh();
   });
 }
+$('sKg').addEventListener('change',()=>{const v=parseFloat(String($('sKg').value).replace(',','.'));try{if(v>=30&&v<=150)localStorage.setItem(KG_KEY,String(v));else if(!$('sKg').value)localStorage.removeItem(KG_KEY)}catch(e){}drawKcal()});
 $('bDef').onclick=()=>{ALL[cur]={...DEFS[cur]};S=ALL[cur];save();fillFields();refresh()};
 
 fillFields();refresh();
