@@ -431,9 +431,10 @@ function restMsg(id){
     if(dayDiff(RACE,t)<=2)return'Repos complet les 2 jours avant la course. On garde les jambes fraîches !';
   }
   const ss=S[id].log.filter(l=>l.tm);
-  if(ss.some(l=>l.date===dk))return'Séance déjà faite aujourd’hui. Demain, c’est repos !';
+  if(ss.some(l=>l.date===dk))return P.kid?'Séance déjà faite aujourd’hui. Demain, c’est repos !':'Séance déjà faite aujourd’hui. La suivante t’attend dès demain.';
+  /* Jour de repos obligatoire après une séance : seulement pour les enfants. */
   const y=new Date(t);y.setDate(y.getDate()-1);
-  if(ss.some(l=>l.date===dkey(y)))return'Repos aujourd’hui : séance faite hier. Jamais deux jours de suite !';
+  if(P.kid&&ss.some(l=>l.date===dkey(y)))return'Repos aujourd’hui : séance faite hier. Jamais deux jours de suite !';
   return'';
 }
 
