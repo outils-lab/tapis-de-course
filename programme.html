@@ -370,7 +370,7 @@ const BARB_SEQ=[
 const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
 
 /* ================= état et allures ================= */
-const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,pts:0,badges:[],updated:0,keep:0});
+const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,pts:0,hd:0,badges:[],updated:0,keep:0});
 let S={};for(const id of IDS)S[id]=blank();
 try{const s=JSON.parse(localStorage.getItem('famille-tapis')||'null');if(s)for(const id of IDS)if(s[id])S[id]={...blank(),...s[id]}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('famille-tapis',JSON.stringify(S))}catch(e){}};
@@ -676,7 +676,7 @@ function showEnd(reason){
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
   h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
   if(lastBadges.length)h+=`<ul class="newb">${lastBadges.map(b=>`<li class="badge">${medal('var(--gold)')}<span>Nouveau badge : ${esc(b)}</span></li>`).join('')}</ul>`;
-  h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p class="mute" style="margin:6px 0 0">${lastTest?'Après un test, la note ne change pas les allures : le chrono s’en charge.':`2 « Trop facile », ou 1 « Trop facile » + 2 « Facile », ou 3 « Facile » d’affilée : les allures montent. « Trop dur » : on refait cette séance un peu moins vite.`}</p><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
+  h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p class="mute" style="margin:6px 0 0">${lastTest?'Après un test, la note ne change pas les allures : le chrono s’en charge.':`2 « Trop facile », ou 1 « Trop facile » + 2 « Facile », ou 3 « Facile » d’affilée : les allures montent. ${PEOPLE[X.id].kid?'« Trop dur » : on refait cette séance un peu moins vite.':'« Trop dur » : on refait cette séance ; 2 fois de suite, les allures baissent de 0,2 km/h.'}`}</p><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
   $('endC').innerHTML=h;
   $('feel').onclick=e=>{const b=e.target.closest('button');if(!b)return;applyFeel(+b.dataset.f);$('feel').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('bBack').disabled=false};
   $('bBack').onclick=endPlayer;
@@ -686,14 +686,16 @@ function applyFeel(f){
   let m='Merci ! C’est noté.';
   if(lastRec.ok&&!lastTest){
     /* Points : Trop facile 1,5 ; Facile 1 ; Bien et Dur remettent à zéro. 3 points d'affilée : les allures montent.
-       Trop dur (une seule fois) : on refait la même séance, allures un peu plus basses. */
+       Trop dur : on refait la même séance. Enfants : allures -0,2 dès le 1er. Adultes : -0,2 au 2e « Trop dur » d'affilée. */
     const stp=PEOPLE[X.id].kid?.2:.3,txt=fr(stp.toFixed(1));s.pts=s.pts||0;
+    const kid=!!PEOPLE[X.id].kid;if(f!==5)s.hd=0;
     if(f===1||f===2){s.pts+=f===1?1.5:1;
       if(s.pts>=3){s.pts=0;s.bonus=r1(s.bonus+stp);m=`Bravo, c’était facile plusieurs fois de suite : toutes tes allures augmentent de ${txt} km/h !`}
       else m=f===1?'Noté ! Encore une séance facile et les allures augmentent.':'Noté ! Si ça reste facile, les allures augmenteront bientôt.'}
-    else if(f===5){s.pts=0;s.bonus=r1(Math.max(-2,s.bonus-stp));
+    else if(f===5){s.pts=0;s.hd=(s.hd||0)+1;const low=kid||s.hd>=2,dn=kid?stp:.2;if(low){s.hd=0;s.bonus=r1(Math.max(-2,s.bonus-dn))}
       if(X.maint)s.keep=Math.max(0,s.keep-1);else{s.idx=X.idx;if(X.wrapped)s.cycle=Math.max(0,s.cycle-1)}
-      m=`Trop dur : on refait « ${X.title.replace(/^Entretien : /,'')} », avec toutes les allures baissées de ${txt} km/h.`}
+      const nm=X.title.replace(/^Entretien : /,'');
+      m=low?`Trop dur : on refait « ${nm} », avec toutes les allures baissées de ${fr(dn.toFixed(1))} km/h.`:`Trop dur : on refait « ${nm} » à la même vitesse. Si elle est encore trop dure, les allures baisseront de 0,2 km/h.`}
     else s.pts=0;
   }
   touch(X.id);push(X.id,lastRec);$('fMsg').textContent=m;
