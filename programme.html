@@ -370,7 +370,7 @@ const BARB_SEQ=[
 const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
 
 /* ================= état et allures ================= */
-const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,sh:0,se:0,badges:[],updated:0,keep:0});
+const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,pts:0,badges:[],updated:0,keep:0});
 let S={};for(const id of IDS)S[id]=blank();
 try{const s=JSON.parse(localStorage.getItem('famille-tapis')||'null');if(s)for(const id of IDS)if(s[id])S[id]={...blank(),...s[id]}}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem('famille-tapis',JSON.stringify(S))}catch(e){}};
@@ -431,6 +431,10 @@ function restMsg(id){
     if(dayDiff(RACE,t)<=2)return'Repos complet les 2 jours avant la course. On garde les jambes fraîches !';
   }
   const ss=S[id].log.filter(l=>l.tm);
+  if(P.kid){/* Enfants : une seule séance de tapis par semaine (lundi → dimanche), ils font déjà beaucoup de sport à côté. */
+    const mon=new Date(t);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+    if(ss.some(l=>l.ok&&!l.fun&&dayDiff(new Date(l.date+'T12:00'),mon)>=0)){const nx=new Date(mon);nx.setDate(nx.getDate()+7);
+      return`Séance de la semaine faite, bravo ! La prochaine se débloque lundi ${nx.getDate()} ${nx.toLocaleDateString('fr-FR',{month:'long'})}. D’ici là, place à tes autres sports.`}}
   if(ss.some(l=>l.date===dk))return P.kid?'Séance déjà faite aujourd’hui. Demain, c’est repos !':'Séance déjà faite aujourd’hui. La suivante t’attend dès demain.';
   /* Jour de repos obligatoire après une séance : seulement pour les enfants. */
   const y=new Date(t);y.setDate(y.getDate()-1);
@@ -460,17 +464,13 @@ function renderNow(){
   <p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p></div>`;
   if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
     if(nx.length)h+=`<div class="card"><h3>Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${i+2}. ${esc(t)} · bloquée</li>`).join('')}</ul></div>`}
-  if(P.kid){const pd=s.log.some(l=>l.fun&&dayDiff(today(),new Date(l.date+'T12:00'))<7);
-    h+=`<div class="card plaisir"><div class="row"><h3>Séance plaisir</h3><span class="pill">optionnelle</span></div><ul><li>Course dehors en bord de Loire, sur les chemins</li><li>Jeu du loup, relais ou chasse au trésor en courant</li><li>Vélo, trottinette ou balade rapide en famille</li></ul>
-    ${pd?'<p class="done">Faite cette semaine !</p>':'<button class="go" id="bFun" style="background:var(--warm);color:#16181b">On l’a faite</button>'}</div>`}
   $('vNow').innerHTML=h;
   $('bGo').onclick=()=>openSafety(X);
-  const bf=$('bFun');if(bf)bf.onclick=()=>{const l={date:dkey(today()),title:'Séance plaisir',fun:true,ok:true,km:0,tm:false};s.log.push(l);checkBadges(who,l,null);touch(who);push(who,l);renderNow()};
 }
 
 function renderPlan(){
   const P=PEOPLE[who],s=S[who],seq=SEQ[who],c=current(who);
-  let h=`<p class="mute" style="margin:12px 0 0">${P.kid?'15 séances jusqu’à la course, environ 1 par semaine.':`${seq.length} séances, ${P.perWeek} par semaine, puis le cycle recommence avec tes nouvelles allures.`} L’ordre est imposé : chaque séance complète la précédente.</p><ol class="plan">`;
+  let h=`<p class="mute" style="margin:12px 0 0">${P.kid?'15 séances jusqu’à la course, une par semaine au maximum (lundi → dimanche).':`${seq.length} séances, ${P.perWeek} par semaine, puis le cycle recommence avec tes nouvelles allures.`} L’ordre est imposé : chaque séance complète la précédente.</p><ol class="plan">`;
   seq.forEach((d,i)=>{const done=P.kid?i<s.idx:i<s.idx,now=!c.end&&i===c.idx;
     h+=`<li class="${now?'now':''} ${!done&&!now?'lock':''}"><span class="n">${i+1}</span><span>${esc(d.t)}</span><span class="${done?'ok':'mute'}">${done?'Faite':now?'À faire':'Bloquée'}</span><span class="s">${esc(d.why)}</span></li>`});
   h+='</ol>';
@@ -649,7 +649,7 @@ function finish(ok,reason){
   /* Déblocage : uniquement si la séance est allée jusqu'au bout. */
   if(ok){
     if(X.maint)s.keep++;
-    else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){s.idx=0;s.cycle++}}
+    else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){s.idx=0;s.cycle++;X.wrapped=true}}
   }
   lastBadges=checkBadges(X.id,lastRec,lastTest);touch(X.id);
   if(reason==='douleur')push(X.id,lastRec);
@@ -676,7 +676,7 @@ function showEnd(reason){
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
   h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
   if(lastBadges.length)h+=`<ul class="newb">${lastBadges.map(b=>`<li class="badge">${medal('var(--gold)')}<span>Nouveau badge : ${esc(b)}</span></li>`).join('')}</ul>`;
-  h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
+  h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p class="mute" style="margin:6px 0 0">${lastTest?'Après un test, la note ne change pas les allures : le chrono s’en charge.':`2 « Trop facile », ou 1 « Trop facile » + 2 « Facile », ou 3 « Facile » d’affilée : les allures montent. « Trop dur » : on refait cette séance un peu moins vite.`}</p><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
   $('endC').innerHTML=h;
   $('feel').onclick=e=>{const b=e.target.closest('button');if(!b)return;applyFeel(+b.dataset.f);$('feel').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('bBack').disabled=false};
   $('bBack').onclick=endPlayer;
@@ -685,9 +685,16 @@ function applyFeel(f){
   const s=S[X.id],seq=SEQ[X.id];if(lastRec.feel)return;lastRec.feel=f;
   let m='Merci ! C’est noté.';
   if(lastRec.ok&&!lastTest){
-    s.sh=f===5?s.sh+1:0;s.se=f===1?s.se+1:0;
-    if(s.sh>=2){s.sh=0;let j=X.idx;if(seq[j]&&seq[j].test)j--;if(j>=0&&!X.maint){s.idx=j;m=`Deux séances trop dures de suite : on refait « ${seq[j].t} » avant d’avancer.`}}
-    if(s.se>=3){s.se=0;s.bonus=r1(s.bonus+.3);m='Trois séances trop faciles : toutes les allures augmentent de 0,3 km/h !'}
+    /* Points : Trop facile 1,5 ; Facile 1 ; Bien et Dur remettent à zéro. 3 points d'affilée : les allures montent.
+       Trop dur (une seule fois) : on refait la même séance, allures un peu plus basses. */
+    const stp=PEOPLE[X.id].kid?.2:.3,txt=fr(stp.toFixed(1));s.pts=s.pts||0;
+    if(f===1||f===2){s.pts+=f===1?1.5:1;
+      if(s.pts>=3){s.pts=0;s.bonus=r1(s.bonus+stp);m=`Bravo, c’était facile plusieurs fois de suite : toutes tes allures augmentent de ${txt} km/h !`}
+      else m=f===1?'Noté ! Encore une séance facile et les allures augmentent.':'Noté ! Si ça reste facile, les allures augmenteront bientôt.'}
+    else if(f===5){s.pts=0;s.bonus=r1(Math.max(-2,s.bonus-stp));
+      if(X.maint)s.keep=Math.max(0,s.keep-1);else{s.idx=X.idx;if(X.wrapped)s.cycle=Math.max(0,s.cycle-1)}
+      m=`Trop dur : on refait « ${X.title.replace(/^Entretien : /,'')} », avec toutes les allures baissées de ${txt} km/h.`}
+    else s.pts=0;
   }
   touch(X.id);push(X.id,lastRec);$('fMsg').textContent=m;
 }
