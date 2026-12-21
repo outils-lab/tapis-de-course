@@ -219,8 +219,8 @@ const RACE=new Date(2027,2,28),TAPER=new Date(2027,2,19),T4LIMIT=new Date(2027,2
 
 /* ================= les coureurs ================= */
 const PEOPLE={
-  romain:{name:'Romain',adult:true,cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:1,
-    goal:'Tenir facilement le 10 km en 1 h',sub:'10 km en 1 h, facilement'},
+  romain:{name:'Romain',adult:true,cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:2,
+    goal:'Perdre du poids et tenir facilement le 10 km en 1 h',sub:'Brûler + 10 km en 1 h'},
   barbara:{name:'Barbara',adult:true,kcal:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
     goal:'Perte de poids : bouger 30 min avec plaisir, de plus en plus facilement',sub:'Brûler, progresser, sans se casser'},
   raphael:{name:'Raphaël',kid:true,fem:false,cap:15,icap:6,rec:5,testDist:1500,defV:11.5,perWeek:1,
@@ -284,42 +284,59 @@ const KID_SEQ=[
    desc:['6 min de footing','4 × 20 s à allure course, rien de plus']})}
 ];
 
-/* --- Romain : 12 séances de 20 à 35 min, 1 par semaine, puis on recommence avec les nouvelles allures --- */
+/* --- Romain : 16 séances de 30 à 35 min tout compris, 2 par semaine (≈ 2 mois), puis test et nouvelles allures.
+   En alternance : une séance « brûle-graisses » (footing facile + marche en pente) et une séance de fractionné. --- */
 const wA=(p,P,acc=true)=>[st('Marche rapide',120,P.walk,'walk',1,'On chauffe les articulations.'),st('Footing doux',240,p.ef-.3,'run',1,'Très facile, tu peux parler.'),
   ...(acc?[st('Accélération',20,p.fast,'fast',1,'Progressive, foulée souple.'),st('Footing',40,p.ef),st('Accélération',20,p.fast,'fast'),st('Footing',40,p.ef)]:[])];
 const cA=(p,P,extra=0)=>[st('Footing lent',120,p.ef-1,'run',1,'On redescend doucement.'),st('Marche',120+extra,P.walk-.5,'walk',1,'Bien joué. Étire-toi après.')];
+const wP=(P,i,d,h='Buste droit, tiens la rampe le moins possible.')=>st(`Marche en pente ${i} %`,d,P.walk-.5,'hill',i,h);
+const BG='Brûle-graisses : longtemps à faible intensité, c’est là que le corps puise le plus dans les graisses.';
 const ROMAIN_SEQ=[
  {t:'Test 3 km',test:true,why:'Mesurer ta forme : VMA, seuil et allure 10 km en sont tirés. Le 10 km prévu s’affiche à la fin.'},
- {t:'Endurance fondamentale',why:'La base de tout : faire grossir le moteur sans fatigue. 80 % des coureurs courent trop vite ici.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
-   st('Endurance',1440,p.ef,'run',1,'Tu dois pouvoir tenir une conversation.'),...reps(4,i=>st(`Ligne droite ${i}/4`,20,p.vma,'fast',1,'Relâché, pas un sprint.'),()=>st('Footing',40,p.ef)),st('Footing',40,p.ef),...cA(p,P,-60)],
-   desc:[`24 min à ${kmh(p.ef)} km/h (${pace(p.ef)})`,'4 lignes droites de 20 s']})},
- {t:'VMA courte 30/30',why:'Le 30/30 fait monter la VMA : c’est elle qui rendra le 10 km à 10 km/h facile.',b:(p,P,cy)=>{const n=cy?7:6;return{steps:[...wA(p,P),
-   ...reps(2,j=>reps(n,i=>st(`Série ${j} · ${i}/${n}`,30,p.vma,'fast',1,'Vite mais relâché.'),()=>st('Trot',30,p.ef-1.5,'run',1,'Récup en trottinant.')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),...cA(p,P,60)],
-   desc:[`2 séries de ${n} × 30 s à ${kmh(p.vma)} km/h`,'30 s de trot entre chaque, 2 min entre les séries']}}},
- {t:'Seuil',why:'Courir longtemps juste sous la zone rouge : c’est l’allure qui « tient » un 10 km.',b:(p,P)=>({steps:[...wA(p,P),
-   ...reps(3,i=>st(`Seuil ${i}/3`,360,p.seuil,'fast',1,'Soutenu mais contrôlé : quelques mots possibles.'),()=>st('Récup',120,p.ef-1,'run')),...cA(p,P,60)],
-   desc:[`3 × 6 min à ${kmh(p.seuil)} km/h (${pace(p.seuil)})`,'2 min de récup en footing lent']})},
- {t:'Côtes',why:'De la force sans les chocs : la pente épargne le dos et les genoux.',b:(p,P)=>({steps:[...wA(p,P),
+ {t:'Footing et marche en côte',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   ...reps(3,i=>[st(`Footing ${i}/3`,300,p.ef,'run',1,'Tu dois pouvoir parler.'),wP(P,8,180)]),...cA(p,P)],
+   desc:[`3 × (5 min de footing à ${kmh(p.ef)} km/h + 3 min de marche à 8 %)`]})},
+ {t:'VMA courte 30/30',why:'Le 30/30 fait monter la VMA, et l’effort fait encore brûler après la séance.',b:(p,P,cy)=>{const n=cy?8:7;return{steps:[...wA(p,P),
+   ...reps(2,j=>reps(n,i=>st(`Série ${j} · ${i}/${n}`,30,p.vma,'fast',1,'Vite mais relâché.'),()=>st('Trot',30,p.ef-1.5,'run',1,'Récup en trottinant.')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),
+   st('Footing',240,p.ef),...cA(p,P)],desc:[`2 séries de ${n} × 30 s à ${kmh(p.vma)} km/h`,'30 s de trot entre chaque, 2 min entre les séries']}}},
+ {t:'Footing long',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Footing',1320,p.ef,'run',1,'Régulier, en aisance respiratoire.'),wP(P,10,120,'On finit en montagne : petits pas.'),...cA(p,P)],
+   desc:[`22 min de footing à ${kmh(p.ef)} km/h (${pace(p.ef)})`,'2 min de marche à 10 %']})},
+ {t:'Côtes',why:'De la force et beaucoup de calories, sans les chocs : la pente épargne le dos et les genoux.',b:(p,P)=>({steps:[...wA(p,P),
    ...reps(8,i=>st(`Côte ${i}/8`,60,p.ef,'hill',6,'Buste droit, regard loin, petits pas.'),()=>st('Marche',60,P.walk-.5,'walk',1,'Récup en marchant.')),st('Marche',60,P.walk-.5,'walk'),
    st('Footing',240,p.ef),...cA(p,P)],desc:[`8 × 1 min à 6 % à ${kmh(p.ef)} km/h`,'1 min de marche entre chaque']})},
- {t:'Allure 10 km',why:'Habituer le corps à l’allure du 10 km visé, par gros blocs.',b:(p,P)=>({steps:[...wA(p,P),
-   ...reps(2,i=>st(`Allure 10 km ${i}/2`,540,p.a10,'fast',1,'Régulier, respiration calée.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],
-   desc:[`2 × 9 min à ${kmh(p.a10)} km/h (${pace(p.a10)})`,'2 min de récup']})},
- {t:'Test 3 km',test:true,why:'Mesurer les progrès et recalculer toutes les allures.'},
+ {t:'Montagne et footing',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   ...reps(4,i=>[wP(P,10,180),st(`Footing ${i}/4`,180,p.ef,'run',1,'On relance tranquillement.')]),...cA(p,P)],
+   desc:['4 × (3 min de marche à 10 % + 3 min de footing)',`Footing à ${kmh(p.ef)} km/h`]})},
+ {t:'Seuil',why:'Courir longtemps juste sous la zone rouge : c’est l’allure qui « tient » un 10 km.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(3,i=>st(`Seuil ${i}/3`,360,p.seuil,'fast',1,'Soutenu mais contrôlé : quelques mots possibles.'),()=>st('Récup',120,p.ef-1,'run')),...cA(p,P)],
+   desc:[`3 × 6 min à ${kmh(p.seuil)} km/h (${pace(p.seuil)})`,'2 min de récup en footing lent']})},
+ {t:'Endurance progressive',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Palier 1',600,p.ef,'run',1,'Tranquille.'),st('Palier 2',480,p.ef+.4,'run',1,'Un petit cran au-dessus.'),st('Palier 3',360,p.ef+.8,'run',1,'Encore un cran : tu finis bien.'),...cA(p,P)],
+   desc:[`10 min à ${kmh(p.ef)}, 8 min à ${kmh(p.ef+.4)}, 6 min à ${kmh(p.ef+.8)} km/h`]})},
  {t:'Pyramide',why:'Varier les durées au-dessus du seuil pour repousser la fatigue.',b:(p,P)=>{const v=r1(p.seuil+.5);return{steps:[...wA(p,P),
    ...[1,2,3,2,1].flatMap((m,i,a)=>[st(`${m} min soutenu`,m*60,v,'fast',1,i===2?'Le sommet !':'Soutenu, régulier.'),...(i<a.length-1?[st('Récup',60,p.ef-1)]:[])]),
    st('Footing',300,p.ef),...cA(p,P)],desc:[`1-2-3-2-1 min à ${kmh(v)} km/h`,'1 min de récup entre chaque']}}},
+ {t:'Footing en pente douce',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Footing à 3 %',720,p.ef-.3,'hill',3,'Légère montée, même effort qu’à plat.'),wP(P,8,480),st('Footing',240,p.ef),...cA(p,P)],
+   desc:[`12 min de footing à 3 % à ${kmh(p.ef-.3)} km/h`,'8 min de marche à 8 %','4 min de footing']})},
  {t:'VMA longue',why:'Des efforts plus longs à haute vitesse : le moteur s’agrandit encore.',b:(p,P)=>({steps:[...wA(p,P),
-   ...reps(5,i=>st(`2 min rapide ${i}/5`,120,p.vmaL,'fast',1,'Fort, mais tu dois finir les 5.'),()=>st('Récup',90,p.ef-1.5)),...cA(p,P,60)],
+   ...reps(5,i=>st(`2 min rapide ${i}/5`,120,p.vmaL,'fast',1,'Fort, mais tu dois finir les 5.'),()=>st('Récup',90,p.ef-1.5)),st('Footing',240,p.ef),...cA(p,P)],
    desc:[`5 × 2 min à ${kmh(p.vmaL)} km/h`,'1 min 30 de récup en trottinant']})},
- {t:'Progressif',why:'Finir plus vite qu’on a commencé : le meilleur entraînement mental pour le 10 km.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
-   st('Palier 1 · endurance',600,p.ef),st('Palier 2',480,p.ef+.6,'run',1,'On monte d’un cran.'),st('Palier 3 · allure 10 km',360,p.a10,'fast',1,'Allure 10 km : tu finis fort.'),...cA(p,P)],
-   desc:[`10 min à ${kmh(p.ef)}, 8 min à ${kmh(p.ef+.6)}, 6 min à ${kmh(p.a10)} km/h`]})},
- {t:'Seuil long',why:'Deux gros blocs au seuil : la séance clé du 10 km.',b:(p,P)=>({steps:[...wA(p,P),
-   ...reps(2,i=>st(`Seuil ${i}/2`,600,p.seuil,'fast',1,'Contrôlé, souffle régulier.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],
-   desc:[`2 × 10 min à ${kmh(p.seuil)} km/h`,'2 min de récup']})},
- {t:'Validation 10 km/h',why:'Courir à l’allure de l’objectif (6:00 /km). Si c’est « facile », l’objectif est en vue.',b:(p,P,cy)=>{const m=cy?20:15;return{steps:[st('Marche rapide',120,P.walk,'walk'),st('Footing doux',240,p.ef-.3),
-   st(`${m} min à 10 km/h`,m*60,10,'fast',1,'L’allure de l’objectif. Note bien ton ressenti à la fin !'),...cA(p,P)],desc:[`${m} min à 10 km/h (6:00 /km)`,'Le ressenti à la fin dit où tu en es']}}}
+ {t:'Endurance et lignes droites',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Endurance',1200,p.ef,'run',1,'Tu dois pouvoir tenir une conversation.'),...reps(4,i=>st(`Ligne droite ${i}/4`,20,p.vma,'fast',1,'Relâché, pas un sprint.'),()=>st('Footing',40,p.ef)),st('Footing',40,p.ef),...cA(p,P)],
+   desc:[`20 min à ${kmh(p.ef)} km/h`,'4 lignes droites de 20 s']})},
+ {t:'Allure 10 km',why:'Habituer le corps à l’allure du 10 km visé, par gros blocs.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(2,i=>st(`Allure 10 km ${i}/2`,540,p.a10,'fast',1,'Régulier, respiration calée.'),()=>st('Récup',120,p.ef-1)),...cA(p,P)],
+   desc:[`2 × 9 min à ${kmh(p.a10)} km/h (${pace(p.a10)})`,'2 min de récup']})},
+ {t:'Grande montagne',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
+   ...reps(2,i=>[wP(P,10,360),st(`Footing ${i}/2`,300,p.ef,'run',1,'On relance tranquillement.')]),...cA(p,P)],
+   desc:['2 × (6 min de marche à 10 % + 5 min de footing)']})},
+ {t:'Validation 10 km/h',why:'Courir à l’allure de l’objectif (6:00 /km). Si c’est « facile », l’objectif est en vue.',b:(p,P,cy)=>{const m=cy?20:18;return{steps:[...wA(p,P,false),
+   st(`${m} min à 10 km/h`,m*60,10,'fast',1,'L’allure de l’objectif. Note bien ton ressenti à la fin !'),st('Footing',240,p.ef),...cA(p,P)],desc:[`${m} min à 10 km/h (6:00 /km)`,'Le ressenti à la fin dit où tu en es']}}},
+ {t:'Footing tranquille',why:BG+' Séance facile avant le test.',b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Footing',1200,p.ef-.2,'run',1,'Facile : on garde des jambes pour le test.'),wP(P,6,240,'Marche en pente tranquille.'),...cA(p,P)],
+   desc:[`20 min de footing à ${kmh(p.ef-.2)} km/h`,'4 min de marche à 6 %']})}
 ];
 
 /* --- Barbara : 16 séances de 20 à 35 min, 2 par semaine, puis on recommence avec les nouvelles allures --- */
