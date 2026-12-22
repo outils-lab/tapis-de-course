@@ -484,22 +484,36 @@ const ALC={fete:{t:'Lendemain de fête',sub:'Remise en route en douceur',
       ...reps(n,i=>[st(`Marche en pente ${i}/${n}`,240,W-.5,'hill',i%2?6:8,'Buste droit, tiens la rampe le moins possible, respire calmement.'),easy(`Footing très facile ${i}/${n}`,120,'Tu dois pouvoir parler sans souffler.')]),
       walker?st('Marche rapide',min>=35?360:240,W+.3,'walk',1,'Régulier, tranquille.'):st('Footing tranquille',min>=35?360:240,p.ef-.3,'run',1,'Allure conversation : tu dois pouvoir parler.'),
       st('Pente qui redescend',120,W-.5,'hill',3,'On redescend tranquillement.'),...(min>=35?[st('Marche',120,W-1,'walk',1,'Respire profondément.')]:[]),st('Marche lente',120,W-1.5,'walk',1,'Bien joué. Bois un peu d’eau.')];
-    return{steps,desc:[`${n} × (4 min de marche en pente + 2 min ${walker?'de marche rapide':'de footing très facile'})`,`${min>=35?6:4} min ${walker?'de marche rapide':'de footing tranquille'}, puis retour au calme`]}}}};
-function buildAlc(id,key,min){const P=PEOPLE[id],A=ALC[key],s=S[id],p=paces(id,Math.min(s.idx,SEQ[id].length-1));const {steps,desc}=A.b(p,P,min);
+    return{steps,desc:[`${n} × (4 min de marche en pente + 2 min ${walker?'de marche rapide':'de footing très facile'})`,`${min>=35?6:4} min ${walker?'de marche rapide':'de footing tranquille'}, puis retour au calme`]}}},
+ frac:{t:'Fractionné 20 min',sub:'Côtes rapides et récupérations',
+  why:'Des accélérations courtes en côte, séparées de récupérations : très efficace pour le souffle et les calories, en seulement 20 minutes.',
+  tips:['Les accélérations commencent après l’échauffement : laisse le corps se mettre en route.','Dans le doute, choisis Douce : tu pourras monter la prochaine fois.','Bouton « Trop dur » : la vitesse baisse d’1 km/h jusqu’à la fin de la séance.','Bois quelques gorgées pendant les récupérations.'],
+  end:'Bravo, séance bouclée ! Bois de l’eau et prends deux minutes pour t’étirer.',
+  levels:[['douce','Douce','Pour reprendre ou les jours de fatigue'],['tonique','Tonique','Pour progresser'],['intense','Intense','Pour se dépasser']],
+  b:(p,P,lvl)=>{const E=p.ef,F=p.fast||p.rapide||E+1.5,W=P.walk;
+    const L={douce:{n:5,on:60,off:90,df:-1,i1:2,i2:3,warm:300,fin:['Fin en douceur',90,E,'Tranquille, tu as fait le plus dur.'],cool:60},
+             tonique:{n:6,on:60,off:60,df:0,i1:3,i2:5,warm:240,fin:['Finish',120,F+.5,'Dernier effort : tu finis fort !'],cool:120},
+             intense:{n:8,on:45,off:45,df:.7,i1:4,i2:6,warm:240,fin:['Finish à fond',120,F+1,'Tout ce qu’il te reste !'],cool:120}}[lvl]||null;
+    const c=L||{};const v=F+c.df;
+    const steps=[st('Échauffement',c.warm,E-.5,'run',1,'On se met en route tranquillement.'),
+      ...reps(c.n,i=>[st(`Côte rapide ${i}/${c.n}`,c.on,v,'fast',i>c.n-2?c.i2:c.i1,i>c.n-2?'Les dernières, accroche-toi !':'Vite mais relâché, foulée courte.'),st(`Récup ${i}/${c.n}`,c.off,lvl==='douce'?Math.max(W,E-1):E-.5,'run',0,'Récupère, respire profondément.')]),
+      st(c.fin[0],c.fin[1],c.fin[2],'fast',1,c.fin[3]),st('Retour au calme',c.cool,W-.5,'walk',0,'Bien joué. Étire-toi après.')];
+    return{steps,desc:[`${c.n} × (${c.on} s rapide à ${kmh(Math.min(v,P.cap))} km/h en côte + ${c.off} s de récup)`,`Pente de ${c.i1} à ${c.i2} %, puis ${c.fin[0].toLowerCase()} et retour au calme`]}}}};
+function buildAlc(id,key,opt){const P=PEOPLE[id],A=ALC[key],s=S[id],p=paces(id,Math.min(s.idx,SEQ[id].length-1));if(A.levels&&!A.levels.some(l=>l[0]===opt))opt='tonique';if(A.variants&&typeof opt!=='number')opt=A.variants[0];const min=opt;const {steps,desc}=A.b(p,P,opt);
   for(const x of steps){x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
-  return{id,idx:-1,alc:key,min,maint:false,title:A.t+(min<A.variants[0]?' (version courte)':''),why:A.why,steps,desc,isTest:false}}
+  const lv=A.levels&&A.levels.find(l=>l[0]===opt);
+  return{id,idx:-1,alc:key,opt,maint:false,title:A.t+(lv?' · '+lv[1]:(A.variants&&min<A.variants[0]?' (version courte)':'')),why:A.why,steps,desc,isTest:false}}
 let alcPick=null;
-function carteList(){return`<div class="card"><h3>Séances à la carte</h3><p class="mute" style="margin:0 0 8px">En dehors du programme, quand tu veux : elles ne le font pas avancer et ne changent pas tes allures.</p>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${esc(A.sub)} · ${A.variants.join(' ou ')} min</span></button>`).join('')}
-  <a class="alcb" href="seance-libre.html"><b>Fractionné 20 min</b><span>Côtes rapides et récupérations, la séance libre d’origine · 20 min</span></a></div>`}
+function carteList(){return`<div class="card"><h3>Séances à la carte</h3><p class="mute" style="margin:0 0 8px">En dehors du programme, quand tu veux : elles ne le font pas avancer et ne changent pas tes allures.</p>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${esc(A.sub)} · ${A.levels?'douce, tonique ou intense':A.variants.join(' ou ')+' min'}</span></button>`).join('')}</div>`}
 function bindCarte(root){for(const b of root.querySelectorAll('[data-alc]'))b.onclick=()=>{alcPick=b.dataset.alc;view='vAlc';renderAll();scrollTo(0,0)}}
 function renderCarte(){$('vCarte').innerHTML=carteList();bindCarte($('vCarte'))}
 function renderAlc(){const P=PEOPLE[who],A=ALC[alcPick];
   $('vAlc').innerHTML=`<div class="card cur"><span class="pill">Séance à la carte</span><h2 style="margin-top:8px">${esc(A.t)}</h2><p style="margin:0">${esc(A.sub)}</p><p class="why">${esc(A.why)}</p>
   <h3>Avant de démarrer</h3><ul class="tips">${A.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
-  ${A.variants.map(m=>{const Y=buildAlc(who,alcPick,m);return`<div class="alcv"><b>${m} min</b><ul>${Y.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><button class="go" data-m="${m}">Démarrer la séance de ${m} min</button></div>`}).join('')}
+  ${A.levels?`<h3>Choisis ton niveau</h3>`+A.levels.map(([k,lab,sub])=>{const Y=buildAlc(who,alcPick,k);return`<div class="alcv"><b>${lab}</b> <span class="mute">· ${esc(sub)}</span><ul>${Y.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><button class="go" data-o="${k}">Démarrer en ${lab.toLowerCase()}</button></div>`}).join(''):A.variants.map(m=>{const Y=buildAlc(who,alcPick,m);return`<div class="alcv"><b>${m} min</b><ul>${Y.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><button class="go" data-o="${m}">Démarrer la séance de ${m} min</button></div>`}).join('')}
   <p class="mute">En dehors du programme : elle ne le fait pas avancer et ne change pas tes allures. Elle apparaît dans ton historique.</p>
   <button id="alcBack" style="width:100%;margin-top:6px">Retour</button></div>`;
-  for(const b of $('vAlc').querySelectorAll('button[data-m]'))b.onclick=()=>openSafety(buildAlc(who,alcPick,+b.dataset.m));
+  for(const b of $('vAlc').querySelectorAll('button[data-o]'))b.onclick=()=>{const o=b.dataset.o;openSafety(buildAlc(who,alcPick,/^\d+$/.test(o)?+o:o))};
   $('alcBack').onclick=()=>{view='vCarte';renderAll()}}
 const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
 
@@ -534,7 +548,7 @@ function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';
 function renderNow(){
   const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
   const R=savedRun();
-  if(R){const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.min):build(R.id,R.idx,R.maint);h+=`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
+  if(R){const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.opt):build(R.id,R.idx,R.maint);h+=`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
     <button class="go" id="bRes">Reprendre la séance</button><button id="bDrop" style="margin-top:8px;width:100%">Abandonner cette séance</button></div>`}
   if(P.kid)h+=`<p class="mute" style="margin:12px 0 0">« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km · ${dayDiff(RACE,today())>0?`dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}</p>`;
   else h+=`<p class="mute" style="margin:12px 0 0">Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine</p>`;
@@ -693,11 +707,11 @@ function initVoiceUi(){const b=document.getElementById('bVoice'),sel=document.ge
 let warnIdx=-1,said5=false,distMark=0;
 const RUN_KEY='famille-seance-en-cours';let lastSave=0;
 function saveRun(){if(!X||!started||ending)return;lastSave=Date.now();
-  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,alc:X.alc||null,min:X.min||0,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
+  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,alc:X.alc||null,opt:X.opt==null?null:X.opt,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
 function clearRun(){try{localStorage.removeItem(RUN_KEY)}catch(e){}}
 function savedRun(){try{const r=JSON.parse(localStorage.getItem(RUN_KEY));if(r&&PEOPLE[r.id]&&r.day===dkey(today())&&Date.now()-r.at<6*3600e3&&r.steps&&r.steps[r.step])return r}catch(e){}clearRun();return null}
 function resumeRun(r){
-  const Y=r.alc&&ALC[r.alc]?buildAlc(r.id,r.alc,r.min):build(r.id,r.idx,r.maint);Y.steps=r.steps;loadSession(Y);
+  const Y=r.alc&&ALC[r.alc]?buildAlc(r.id,r.alc,r.opt):build(r.id,r.idx,r.maint);Y.steps=r.steps;loadSession(Y);
   started=true;idx=r.step;dist=r.dist;tDist=r.tDist;runT=r.runT;kcal=r.kcal||0;malus=r.malus||0;X.hard=r.hard;X.result=r.result;
   const now=performance.now();stepT0=now-r.el*1000;pausedAt=now;running=false;lastTick=now;
   renderStep();const st=X.steps[idx];
