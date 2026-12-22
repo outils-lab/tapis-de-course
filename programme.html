@@ -107,6 +107,11 @@ body.picking .tabs{display:none}
 .danger{background:var(--stop)!important}
 .plist{list-style:none;padding:0;margin:6px 0 10px}.plist li{padding:6px 0;border-bottom:1px solid var(--line)}
 .who .addp{border-style:dashed}
+.gauge{height:18px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px}.gauge i{display:block;height:100%;background:linear-gradient(90deg,var(--rec),var(--gold))}
+.board2{list-style:none;padding:0;margin:6px 0 0}.board2 li{display:grid;grid-template-columns:28px 1fr auto;gap:2px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.board2 .rk{font:800 22px "Barlow Condensed",sans-serif;color:var(--mute)}.board2 li:first-child .rk{color:var(--gold)}.board2 .tt{font-weight:700}.board2 .bar{grid-column:2/4;height:6px;background:var(--line);border-radius:99px;overflow:hidden}.board2 .bar i{display:block;height:100%;background:var(--run)}
+.board2 li.me,.hist tr.me td{background:color-mix(in srgb,var(--run) 10%,transparent)}.code{font:800 22px "Barlow Condensed",sans-serif;letter-spacing:.12em}
+.kinds{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .alcb{box-sizing:border-box;text-decoration:none;justify-content:center;padding:6px 14px;border-radius:12px;font-weight:600;width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:62px;line-height:1.25;margin-top:6px}.alcb span{font-weight:400;font-size:14px;color:var(--mute)}
 .tips{margin:6px 0 0;padding-left:18px;font-size:15px}.tips li{margin:3px 0}
 .alcv{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.alcv ul{margin:4px 0 8px;padding-left:18px;font-size:15px}
@@ -118,6 +123,7 @@ body.picking .tabs{display:none}
   <button role="tab" data-v="vNow" aria-selected="true">Ma séance</button>
   <button role="tab" data-v="vPlan" aria-selected="false">Programme</button>
   <button role="tab" data-v="vProg" aria-selected="false">Progrès</button>
+  <button role="tab" data-v="vDefi" aria-selected="false" id="tabDefi">Challenges</button>
   <button role="tab" data-v="vSet" aria-selected="false">Réglages</button>
 </nav>
 
@@ -135,6 +141,7 @@ body.picking .tabs{display:none}
 <section id="vNow"></section>
 <section id="vAlc" hidden></section>
 <section id="vCarte" hidden></section>
+<section id="vDefi" hidden></section>
 
 <style>
 .plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
@@ -201,7 +208,7 @@ code{overflow-wrap:anywhere}
 .nx{margin:10px 0 0;color:var(--mute);font-size:15px}.nx b{color:var(--ink)}
 .live{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:14px;color:var(--mute)}.live b{color:var(--ink);font-size:18px}
 .pc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.pc .full{grid-column:1/-1}
-.b-pm{font:800 40px "Barlow Condensed",sans-serif;min-height:72px;background:var(--run)}
+.b-pm{font:800 40px "Barlow Condensed",sans-serif;min-height:72px;background:var(--run)}.b-inc{font-size:24px;background:var(--blue)}
 .b-start{background:var(--rec);font-size:20px;min-height:64px}.b-hard{background:#e2862b}.b-pain{background:#7a3db8}
 .b-stop{background:var(--stop);font-size:22px;min-height:68px}
 </style>
@@ -219,7 +226,7 @@ code{overflow-wrap:anywhere}
   <p class="nx" id="pNext"></p><div class="vrow"><button id="bVoice" type="button">Voix : oui</button><select id="sVoice" aria-label="Choix de la voix" hidden></select></div><div class="live" id="live"></div>
   <div class="pc">
     <button class="b-start full" id="bStart">Démarrer</button>
-    <button class="b-pm" id="bMinus" hidden aria-label="Moins vite">−</button><button class="b-pm" id="bPlus" hidden aria-label="Plus vite">+</button>
+    <button class="b-pm" id="bMinus" hidden aria-label="Moins vite">−</button><button class="b-pm" id="bPlus" hidden aria-label="Plus vite">+</button><button class="b-pm b-inc" id="bIm" hidden aria-label="Moins de pente">Pente −</button><button class="b-pm b-inc" id="bIp" hidden aria-label="Plus de pente">Pente +</button>
     <button class="b-hard" id="bHard">Trop dur</button><button class="b-pain" id="bPain">J'ai mal</button>
     <button class="full" id="bPause" disabled>Pause</button>
     <button class="b-stop full" id="bStop">STOP</button>
@@ -599,7 +606,13 @@ const ALC={fete:{t:'Lendemain de fête',sub:'Remise en route en douceur',
     const H=['Inspire sur trois pas, expire sur trois pas.','Relâche les épaules, laisse tomber les bras.','Regarde loin devant toi, desserre la mâchoire.','Souffle longuement par la bouche, comme pour éteindre une bougie.','Laisse passer les pensées, reviens à ta respiration.','Pense à une chose qui s’est bien passée aujourd’hui.'];
     const steps=[st('Marche tranquille',180,W-1,'walk',1,'Ralentis, respire. Rien à prouver aujourd’hui.'),...H.map((h,i)=>st(walker?'Marche tranquille':'Footing très lent',180,v,k,1,h)),st('Marche lente',240,W-1.2,'walk',1,'Respire profondément. C’est fini, bravo.')];
     return{steps,desc:[`18 min ${walker?'de marche':'de footing très lent'} à ${kmh(v)} km/h, à plat`,'Des consignes de respiration toutes les 3 minutes']}}}};
-const ALC_ORDER=['express','pente','frac','fete','zen'];
+ALC.libre={t:'Séance libre',sub:'Tu règles tout toi-même',
+  why:'Ta séance, à ta façon : tu choisis la durée, puis tu règles la vitesse et la pente quand tu veux. L’appli compte le temps, la distance et les points d’effort.',
+  tips:['Démarre doucement, puis règle vitesse et pente avec les boutons + et − (vitesse) et Pente + / Pente −.','Les points d’effort se comptent tout seuls selon ta vitesse et ta pente : pratique pour les challenges.','Tu peux t’arrêter avant la fin avec STOP.'],
+  end:'Bien joué ! Bois de l’eau et étire-toi.',
+  variants:[20,30,45,60],
+  b:(p,P,min)=>({steps:[st('Séance libre',min*60,P.walk,'free',1,'Règle la vitesse et la pente comme tu veux.')],desc:[`${min} min, en commençant à ${kmh(P.walk)} km/h à plat`,'Vitesse et pente réglables à tout moment']})};
+const ALC_ORDER=['express','pente','frac','fete','zen','libre'];
 function buildAlc(id,key,opt){const P=PEOPLE[id],A=ALC[key],s=S[id],p=paces(id,Math.min(s.idx,SEQ[id].length-1));if(A.levels&&!A.levels.some(l=>l[0]===opt))opt='tonique';if(A.variants&&typeof opt!=='number')opt=A.variants[0];const min=opt;const {steps,desc}=A.b(p,P,opt);
   for(const x of steps){x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
   const lv=A.levels&&A.levels.find(l=>l[0]===opt);
@@ -642,9 +655,9 @@ function restMsg(id){
 let view='vNow';
 function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who&&view!=='vNew'}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')+(MODE==='compte'?'<button data-k="__new" class="addp"><b>+ Ajouter</b><span>un profil</span></button>':'')}
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew'||((view==='vAlc'||view==='vCarte')&&PEOPLE[who].kid))view='vNow';renderAll()});
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
-function showView(v){for(const id of['vAuth','vWho','vNew','vAlc','vCarte','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='vAlc'||v==='vCarte'?'vNow':v)))}
-function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];{const kid=!!(PEOPLE[who]&&PEOPLE[who].kid);if(kid&&(view==='vCarte'||view==='vAlc'))view='vNow'}document.body.classList.toggle('picking',view==='vWho');$('bWho').hidden=!IDS.length||view==='vWho'||!PEOPLE[who];if(PEOPLE[who])$('whoName').textContent=PEOPLE[who].name;renderWho();showView(view);({vWho:renderPick,vNew:renderNew,vAlc:renderAlc,vCarte:renderCarte,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;if(view==='vDefi')defiMode='list';renderAll()});
+function showView(v){for(const id of['vAuth','vWho','vNew','vAlc','vCarte','vDefi','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='vAlc'||v==='vCarte'?'vNow':v)))}
+function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];{const kid=!!(PEOPLE[who]&&PEOPLE[who].kid);$('tabDefi').hidden=kid;if(kid&&(view==='vCarte'||view==='vAlc'||view==='vDefi'))view='vNow'}document.body.classList.toggle('picking',view==='vWho');$('bWho').hidden=!IDS.length||view==='vWho'||!PEOPLE[who];if(PEOPLE[who])$('whoName').textContent=PEOPLE[who].name;renderWho();showView(view);({vDefi:renderDefi,vWho:renderPick,vNew:renderNew,vAlc:renderAlc,vCarte:renderCarte,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
 
 function resumeCard(){const R=savedRun();if(!R)return['',null];const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.opt):build(R.id,R.idx,R.maint);
   return[`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
@@ -780,14 +793,16 @@ $('sfBack').onclick=()=>{view='vNow';renderAll()};
 $('sfGo').onclick=()=>{ensureAudio();keepAwake();loadSession(pend)};
 
 /* ================= lecteur de séance ================= */
-let kcal=0;
+let kcal=0,effort=0;
+/* Points d'effort (challenges) : par minute, selon la vitesse et la pente réelles. Seuil de course rapide = allure footing du profil + 1 km/h. */
+function ptsRate(v,i,ef){if(!(v>=3))return 0;if(v<=6.5)return i>=8?3:i>=4?2:1;if(i>=4)return 3;return v>=(ef||7.5)+1?3:2}
 /* Calories : équations ACSM sur tapis (marche ≤ 6,5 km/h, course au-delà), selon le poids saisi sur ce téléphone. */
 const KG_KEY='tapis-poids-barbara';
 const getKg=()=>{const PP=PEOPLE[X?X.id:who];if(PP&&PP.kg)return PP.kg;try{const v=parseFloat(localStorage.getItem(KG_KEY));return v>=30&&v<=150?v:0}catch(e){return 0}};
 const kcalMin=(v,i,kg)=>{const S=v*1000/60,G=Math.max(0,i)/100,vo2=v<=6.5?.1*S+1.8*S*G+3.5:.2*S+.9*S*G+3.5;return vo2*kg/1000*5};
 let X=null,idx=-1,stepT0=0,pausedAt=0,running=false,started=false,malus=0,dist=0,tDist=0,runT=0,lastTick=0,timer=null,lastBeep=-1,cmdV=0,rampTok=0,ending=false;
 const cap=()=>PEOPLE[X.id].cap;
-const tgt=s=>{let v=s.v;if(s.k==='run'||s.k==='fast'||s.k==='hill')v-=malus;return r1(clamp(v,s.k==='walk'?2:3,cap()))};
+const tgt=s=>{let v=s.v;if(s.k==='run'||s.k==='fast'||s.k==='hill')v-=malus;return r1(clamp(v,s.k==='walk'||s.k==='free'?2:3,cap()))};
 const stepEl=()=>((running?performance.now():pausedAt)-stepT0)/1000;
 const stepDur=s=>s.dist?s.dist/(tgt(s)/3.6):s.d;
 function remTotal(){if(idx<0)return X.steps.reduce((a,s)=>a+stepDur(s),0);const s=X.steps[idx],spd=(cp&&live.v)?live.v:tgt(s);let r=s.dist?Math.max(0,s.dist-tDist)/(spd/3.6):Math.max(0,s.d-stepEl());for(let j=idx+1;j<X.steps.length;j++)r+=stepDur(X.steps[j]);return r}
@@ -818,12 +833,12 @@ function initVoiceUi(){const b=document.getElementById('bVoice'),sel=document.ge
 let warnIdx=-1,said5=false,distMark=0;
 const RUN_KEY='famille-seance-en-cours';let lastSave=0;
 function saveRun(){if(!X||!started||ending)return;lastSave=Date.now();
-  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,alc:X.alc||null,opt:X.opt==null?null:X.opt,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
+  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,alc:X.alc||null,opt:X.opt==null?null:X.opt,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,effort,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
 function clearRun(){try{localStorage.removeItem(RUN_KEY)}catch(e){}}
 function savedRun(){try{const r=JSON.parse(localStorage.getItem(RUN_KEY));if(r&&PEOPLE[r.id]&&r.day===dkey(today())&&Date.now()-r.at<6*3600e3&&r.steps&&r.steps[r.step])return r}catch(e){}clearRun();return null}
 function resumeRun(r){
   const Y=r.alc&&ALC[r.alc]?buildAlc(r.id,r.alc,r.opt):build(r.id,r.idx,r.maint);Y.steps=r.steps;loadSession(Y);
-  started=true;idx=r.step;dist=r.dist;tDist=r.tDist;runT=r.runT;kcal=r.kcal||0;malus=r.malus||0;X.hard=r.hard;X.result=r.result;
+  started=true;idx=r.step;dist=r.dist;tDist=r.tDist;runT=r.runT;kcal=r.kcal||0;effort=r.effort||0;malus=r.malus||0;X.hard=r.hard;X.result=r.result;
   const now=performance.now();stepT0=now-r.el*1000;pausedAt=now;running=false;lastTick=now;
   renderStep();const st=X.steps[idx];
   if(st.dist){$('pClock').innerHTML=Math.max(0,Math.ceil(st.dist-tDist))+'<small> m</small>'}else $('pClock').textContent=mmss(Math.max(0,Math.ceil(st.d-r.el)));
@@ -838,7 +853,8 @@ addEventListener('beforeunload',e=>{if(X&&started&&!ending){saveRun();e.preventD
 addEventListener('pagehide',saveRun);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 function loadSession(Y){
-  warnIdx=-1;said5=false;X=Y;idx=-1;started=false;running=false;malus=0;dist=0;tDist=0;runT=0;kcal=0;ending=false;X.result=null;X.hard=false;
+  warnIdx=-1;said5=false;effort=0;X=Y;idx=-1;started=false;running=false;
+  try{const pp=paces(Y.id,Math.min(S[Y.id].idx,SEQ[Y.id].length-1));Y.ef=pp.ef||7.5}catch(e){Y.ef=7.5}malus=0;dist=0;tDist=0;runT=0;kcal=0;ending=false;X.result=null;X.hard=false;
   document.body.classList.add('playing');document.documentElement.classList.add('playing');view='vPlayer';showView('vPlayer');scrollTo(0,0);
   $('pTitle').textContent=`${PEOPLE[Y.id].name} · ${Y.title}`;$('pStep').textContent='Prêt ?';$('pHint').textContent='Monte sur le tapis, accroche la clé, et appuie sur Démarrer.';
   $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
@@ -849,8 +865,8 @@ function loadSession(Y){
 function renderStep(){
   const s=X.steps[idx],n=X.steps[idx+1];
   $('board').className='board '+s.k;$('pStep').textContent=s.n;$('pHint').textContent=s.h||'';$('pV').textContent=kmh(tgt(s));$('pI').textContent=fr(s.i);
-  $('pNext').innerHTML=n?`Ensuite : <b>${esc(n.n)}</b>, ${kmh(tgt(n))} km/h${n.i!==1?`, ${fr(n.i)} %`:''}`:'Dernière étape !';
-  $('bMinus').hidden=$('bPlus').hidden=!s.dist;$('pSub').textContent=s.dist?'Chrono 0:00':'';
+  $('pNext').innerHTML=n?`Ensuite : <b>${esc(n.n)}</b>, ${kmh(tgt(n))} km/h${n.i!==1?`, ${fr(n.i)} %`:''}`:(s.k==='free'?'Règle la vitesse et la pente quand tu veux.':'Dernière étape !');
+  $('bMinus').hidden=$('bPlus').hidden=!(s.dist||s.k==='free');$('bIm').hidden=$('bIp').hidden=s.k!=='free';$('pSub').textContent=s.dist?'Chrono 0:00':'';
 }
 async function rampTo(v){const my=++rampTok;while(my===rampTok){if(v>cmdV+1){setSpeed(r1(cmdV+1));await sleep(2000)}else{setSpeed(v);break}}}
 function setSpeed(v){cmdV=v;if(cp){const x=Math.round(v*100);send([0x02,x&255,x>>8&255])}}
@@ -869,6 +885,7 @@ function tick(){
   if(!running||idx<0)return;runT+=dt;
   const s=X.steps[idx];if(!cp)cmdV=tgt(s);
   const spd=(cp&&live.v!==null)?live.v:cmdV,dm=spd/3.6*dt;dist+=dm;
+  {const inc=(cp&&live.i!==null)?live.i:s.i;effort+=ptsRate(spd,inc,X.ef)*dt/60}
   if(PEOPLE[X.id].kcal){const kg=getKg(),inc=(cp&&live.i!==null)?live.i:s.i;if(kg&&spd>0)kcal+=kcalMin(spd,inc,kg)*dt/60;drawKcal()}
   if(s.dist){
     tDist+=dm;const e=stepEl();{const m=Math.ceil(Math.max(0,s.dist-tDist)/500)*500;if(m<distMark){distMark=m;if(m>0)speak(`Plus que ${m} mètres.`)}}$('pClock').innerHTML=Math.max(0,Math.ceil(s.dist-tDist))+'<small> m</small>';
@@ -894,15 +911,17 @@ $('bResume').onclick=async()=>{$('stopP').hidden=true;await startBelt();stepT0+=
 $('bQuit').onclick=()=>finish(false,'stop');
 $('bHard').onclick=()=>{if(!started)return;const s=X.steps[idx];if(s.dist)s.v=r1(Math.max(3,s.v-1));else malus++;X.hard=true;saveRun();speak('D’accord, on baisse d’un kilomètre-heure.',true);if(running){renderStep();rampTo(tgt(s))}say('D’accord, on baisse d’1 km/h jusqu’à la fin de la séance.','ok')};
 $('bPain').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;finish(false,'douleur')};
-$('bPlus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.min(cap(),s.v+.5));renderStep();if(running)rampTo(tgt(s))};
-$('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.max(3,s.v-.5));renderStep();if(running)rampTo(tgt(s))};
+$('bPlus').onclick=()=>{const s=X.steps[idx];if(!s||!(s.dist||s.k==='free'))return;s.v=r1(Math.min(cap(),s.v+.5));renderStep();if(running)rampTo(tgt(s));saveRun()};
+$('bIp').onclick=()=>{const s=X.steps[idx];if(!s||s.k!=='free')return;s.i=clamp(s.i+1,0,PEOPLE[X.id].icap);renderStep();if(running)setIncl(s.i);saveRun()};
+$('bIm').onclick=()=>{const s=X.steps[idx];if(!s||s.k!=='free')return;s.i=clamp(s.i-1,0,PEOPLE[X.id].icap);renderStep();if(running)setIncl(s.i);saveRun()};
+$('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!(s.dist||s.k==='free'))return;s.v=r1(Math.max(s.k==='free'?2:3,s.v-.5));renderStep();if(running)rampTo(tgt(s));saveRun()};
 
 let lastRec=null,lastTest=null,lastBadges=[];
 function finish(ok,reason){
   if(ending)return;ending=true;running=false;clearInterval(timer);rampTok++;clearRun();
   if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak(X.alc?'Séance terminée, bien joué ! Pense à boire de l’eau.':'Séance terminée, bravo ! N’oublie pas de noter ton ressenti.',true)}
   const s=S[X.id],P=PEOPLE[X.id];
-  lastRec={date:dkey(today()),idx:X.idx,title:X.title,ok,reason,km:Math.round(dist)/1000,min:Math.round(runT/6)/10,hard:!!X.hard,tm:started,feel:null};
+  lastRec={date:dkey(today()),idx:X.idx,title:X.title,ok,reason,km:Math.round(dist)/1000,min:Math.round(runT/6)/10,hard:!!X.hard,tm:started,feel:null,pts:Math.round(effort),kind:X.alc||'programme'};
   if(X.alc){lastRec.alc=X.alc;lastRec.idx=-1}
   if(P.kcal&&getKg()&&kcal>0)lastRec.kcal=Math.round(kcal);
   s.log.push(lastRec);lastTest=null;
@@ -928,7 +947,7 @@ function showEnd(reason){
     $('endC').innerHTML=h;$('bBack').onclick=endPlayer;return;
   }
   if(X.alc){
-    h=`<h2>${lastRec.ok?'Séance terminée !':'Séance arrêtée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p><p style="font-size:18px">${esc(ALC[X.alc].end)}</p><p class="mute">Séance à la carte : ton programme reste où il en était.</p><button class="go" id="bBack">Retour</button>`;
+    h=`<h2>${lastRec.ok?'Séance terminée !':'Séance arrêtée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)} · <b>${lastRec.pts} points d’effort</b></p><p style="font-size:18px">${esc(ALC[X.alc].end)}</p><p class="mute">Séance à la carte : ton programme reste où il en était.</p><button class="go" id="bBack">Retour</button>`;
     $('endC').innerHTML=h;$('bBack').onclick=endPlayer;return;
   }
   if(lastTest){
@@ -939,6 +958,7 @@ function showEnd(reason){
     if(PEOPLE[X.id].prog==='10k')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
     h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
   }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${esc(P.name)} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
+  h+=`<p style="margin:4px 0 0"><b>${lastRec.pts} points d’effort</b> <span class="mute">(pour les challenges)</span></p>`;
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
   if(X.repriseDone)h+=`<p style="font-weight:600">Bravo, ta reprise est réussie ! Pour aller plus loin, ajoute un profil « Courir 5 km en 30 min » ou « Perdre du poids » (Réglages › Ajouter un profil). En attendant, tu peux continuer les dernières séances de reprise.</p>`;
   h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
@@ -1161,13 +1181,16 @@ async function enterAccount(user){
   try{await loadRows();syncUi('Compte synchronisé','on')}catch(e){syncUi('Hors ligne : synchro en attente','err')}
   try{const {data}=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();IS_ADMIN=!!data}catch(e){}
   applyRows(ROWS);for(const id of[...dirty])cloudSave(id);
-  view=IDS.length?(IDS.length>1?'vWho':'vNow'):'vNew';renderAll();
+  view=IDS.length?(IDS.length>1?'vWho':'vNow'):'vNew';
+  try{if(IDS.length&&sessionStorage.getItem('tapis-defi')){view='vDefi';if(PEOPLE[who]&&PEOPLE[who].kid)who=IDS.find(id=>!PEOPLE[id].kid)||who}}catch(e){}
+  renderAll();
 }
 const saveTimers={};
 function cloudSave(id){if(MODE!=='compte'||!PEOPLE[id])return;dirty.add(id);saveDirty();clearTimeout(saveTimers[id]);
   saveTimers[id]=setTimeout(async()=>{try{const {error}=await SB.from('profiles').update({state:S[id]}).eq('id',id);if(error)throw error;dirty.delete(id);saveDirty();syncUi('Compte synchronisé','on')}catch(e){syncUi('Hors ligne : synchro en attente','err')}},800)}
 async function cloudLog(id,log){if(MODE!=='compte'||!log)return;
-  try{await SB.from('sessions').insert({profile_id:id,day:log.date,title:log.title,ok:!!log.ok,minutes:log.min||0,km:log.km||0,kcal:log.kcal||null,feel:log.feel?FEEL[log.feel-1][0]:null,test:log.test||null})}catch(e){}}
+  const row={profile_id:id,day:log.date,title:log.title,ok:!!log.ok,minutes:log.min||0,km:log.km||0,kcal:log.kcal||null,feel:log.feel?FEEL[log.feel-1][0]:null,test:log.test||null};
+  try{let {error}=await SB.from('sessions').insert({...row,points:log.pts||0,kind:log.kind||(log.alc||'programme')});if(error&&/column|schema/i.test(error.message||''))({error}=await SB.from('sessions').insert(row))}catch(e){}}
 async function cloudPull(){if(MODE!=='compte')return;
   try{syncUi('Synchronisation…');const rows=await loadRows();
     const busy=document.body.classList.contains('playing');
@@ -1311,6 +1334,128 @@ function bindAccount(){
   $('tForm').onsubmit=async ev=>{ev.preventDefault();const row={brand:$('tBrand').value.trim()||null,model:$('tModel').value.trim()||null,connects:$('tC').checked,speed_control:$('tV').checked,incline_control:$('tI').checked,comment:$('tCom').value.trim()||null};
     if(!row.brand&&!row.model){$('tMsg').textContent='Indique au moins la marque ou le modèle.';return}
     const {error}=await SB.from('treadmill_reports').insert(row);$('tMsg').textContent=error?errFr(error):'Merci, rapport envoyé !';if(!error)$('tForm').reset()};
+}
+
+/* ================= challenges entre amis ================= */
+let defiMode='list',defiCur=null,defiCode='';
+try{const c=new URLSearchParams(location.search).get('defi');if(c){sessionStorage.setItem('tapis-defi',c.toUpperCase());history.replaceState(null,'',location.pathname+location.hash)}}catch(e){}
+const UNIT={points:['point','points','pts'],km:['km','km','km']};
+const FORM={course:'Course à l’objectif',classement:'Classement à date',collectif:'Collectif'};
+const fmtN=(v,u)=>u==='km'?fr((+v||0).toFixed(1)):String(Math.round(+v||0));
+const dLong=d=>new Date(d+'T12:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+const kindName=k=>k==='programme'?'Programme':(ALC[k]?ALC[k].t:k);
+function defiRule(c){const u=UNIT[c.unit][1];
+  if(c.formula==='course')return`Le premier à ${fmtN(c.target,c.unit)} ${u} gagne · jusqu’au ${dLong(c.ends_on)}`;
+  if(c.formula==='collectif')return`${fmtN(c.target,c.unit)} ${u} tous ensemble avant le ${dLong(c.ends_on)}`;
+  return`Le plus de ${u} au ${dLong(c.ends_on)}`}
+const defiErr=e=>{const m=String(e&&e.message||e||'');
+  if(/code inconnu/.test(m))return'Ce code ne correspond à aucun challenge.';if(/terminé/.test(m))return'Ce challenge est terminé.';
+  if(/adultes/.test(m))return'Les challenges sont réservés aux profils adultes.';if(/function|schema|relation|does not exist/i.test(m))return'Les challenges ne sont pas encore activés sur le serveur.';return errFr(e)};
+function defiMsg(t,ok){const m=$('dMsg');if(m){m.textContent=t;m.className=ok?'done':'warnt'}}
+async function renderDefi(){
+  const box=$('vDefi');
+  if(MODE!=='compte'){box.innerHTML=`<div class="card cur"><h2>Challenges entre amis</h2><p>Pour lancer un challenge ou en rejoindre un, il faut un compte (gratuit) : les points de chacun sont partagés entre les membres.</p><button class="go" id="dAcct">Créer un compte ou se connecter</button></div>`;$('dAcct').onclick=()=>{lsSet('tapis-mode',null);authTab='up';showAuth()};return}
+  if(PEOPLE[who]&&PEOPLE[who].kid){box.innerHTML='<div class="card"><p>Les challenges sont réservés aux profils adultes.</p></div>';return}
+  const pend=(()=>{try{return sessionStorage.getItem('tapis-defi')}catch(e){return null}})();
+  if(pend&&defiMode==='list'){defiMode='join';defiCode=pend;try{sessionStorage.removeItem('tapis-defi')}catch(e){}}
+  if(defiMode==='create')return renderDefiCreate();if(defiMode==='join')return renderDefiJoin();if(defiMode==='detail'&&defiCur)return renderDefiDetail(defiCur);
+  box.innerHTML='<div class="card"><p class="mute">Chargement des challenges…</p></div>';
+  let chs=[],mine=[],inv=[];
+  try{const a=await SB.from('challenges').select('*').order('ends_on');if(a.error)throw a.error;chs=a.data||[];
+    const b=await SB.from('challenge_members').select('challenge_id,profile_id');if(b.error)throw b.error;mine=b.data||[];
+    const c=await SB.rpc('my_invitations');if(!c.error)inv=c.data||[]}
+  catch(e){box.innerHTML=`<div class="card"><h2>Challenges</h2><p class="warnt">${esc(defiErr(e))}</p></div>`;return}
+  const me=new Set(mine.filter(m=>m.profile_id===who).map(m=>m.challenge_id)),today0=dkey(today());
+  const myCh=chs.filter(c=>me.has(c.id)),others=chs.filter(c=>!me.has(c.id)&&c.ends_on>=today0);
+  const card=(c,act)=>`<div class="card dch"><div class="row"><span class="pill">${FORM[c.formula]} · ${UNIT[c.unit][1]}</span>${c.ends_on<today0?'<span class="pill">Terminé</span>':''}</div><h3 style="margin-top:6px">${esc(c.name)}</h3><p class="mute" style="margin:0">${esc(defiRule(c))}</p>${act}</div>`;
+  box.innerHTML=`<div class="row" style="margin-top:12px"><h2 style="margin:0">Challenges de ${esc(PEOPLE[who].name)}</h2></div>
+   <div class="inl"><button class="go" id="dNew" style="flex:1">Créer un challenge</button><button id="dJoin" style="flex:1">Rejoindre avec un code</button></div>
+   ${inv.map(c=>card(c,`<p style="margin:6px 0 0"><b>Tu es invité(e) !</b> ${c.membres} membre${c.membres>1?'s':''}.</p><div class="inl"><button class="go" data-inv="${esc(c.code)}">Rejoindre avec ${esc(PEOPLE[who].name)}</button><button data-dec="${c.id}">Refuser</button></div>`)).join('')}
+   ${myCh.length?myCh.map(c=>card(c,`<button data-open="${c.id}" style="width:100%;margin-top:8px">Voir le classement</button>`)).join(''):'<div class="card"><p class="mute" style="margin:0">Aucun challenge pour ce profil pour l’instant. Crée-en un, ou rejoins celui d’une amie avec son code.</p></div>'}
+   ${others.length?`<h3 style="margin-top:16px">Challenges du foyer</h3>`+others.map(c=>card(c,`<button data-also="${esc(c.code)}" style="width:100%;margin-top:8px">Participer aussi avec ${esc(PEOPLE[who].name)}</button>`)).join(''):''}`;
+  $('dNew').onclick=()=>{defiMode='create';renderDefi()};$('dJoin').onclick=()=>{defiMode='join';defiCode='';renderDefi()};
+  for(const b of box.querySelectorAll('[data-open]'))b.onclick=()=>{defiCur=chs.find(c=>c.id===b.dataset.open);defiMode='detail';renderDefi()};
+  for(const b of box.querySelectorAll('[data-inv],[data-also]'))b.onclick=()=>{defiCode=b.dataset.inv||b.dataset.also;defiMode='join';renderDefi()};
+  for(const b of box.querySelectorAll('[data-dec]'))b.onclick=async()=>{await SB.rpc('decline_invitation',{p_challenge:b.dataset.dec});renderDefi()};
+}
+function renderDefiCreate(){
+  const t=today(),end=new Date(t);end.setDate(end.getDate()+30);
+  $('vDefi').innerHTML=`<div class="card"><h2>Nouveau challenge</h2><form id="cForm" class="form" novalidate>
+   <label for="cName">Nom du challenge</label><input id="cName" maxlength="60" placeholder="Les copines du tapis">
+   <label>Ce qu’on compte</label><div class="chips" data-f="unit"><button type="button" data-v="points">Points d’effort</button><button type="button" data-v="km">Kilomètres</button></div>
+   <p class="note" id="cUnitTxt"></p>
+   <label>Formule</label><div class="chips col" data-f="formula"><button type="button" data-v="collectif">Collectif : un objectif à atteindre ensemble</button><button type="button" data-v="course">Course à l’objectif : le premier arrivé gagne</button><button type="button" data-v="classement">Classement : le plus à la date de fin</button></div>
+   <div id="cTargetBox"><label for="cTarget" id="cTargetLab">Objectif</label><input id="cTarget" type="number" inputmode="numeric" min="1"></div>
+   <div class="two"><div><label for="cStart">Début</label><input id="cStart" type="date" value="${dkey(t)}"></div><div><label for="cEnd">Fin</label><input id="cEnd" type="date" value="${dkey(end)}"></div></div>
+   <label>Séances qui comptent</label><div class="kinds">${['programme',...ALC_ORDER].map(k=>`<label class="chk"><input type="checkbox" value="${k}" checked> <span>${esc(kindName(k))}</span></label>`).join('')}</div>
+   <p class="note">Tu participes avec le profil <b>${esc(PEOPLE[who].name)}</b>. Les membres verront seulement les pseudos et les totaux.</p>
+   <p id="dMsg" class="warnt"></p><button class="go" type="submit" id="cGo">Créer et inviter</button><button type="button" id="cBack" style="width:100%;margin-top:8px">Annuler</button></form></div>`;
+  const f={unit:'points',formula:'collectif'};
+  const draw=()=>{for(const g of document.querySelectorAll('#cForm .chips'))for(const b of g.children)b.setAttribute('aria-pressed',String(f[g.dataset.f]===b.dataset.v));
+    $('cUnitTxt').textContent=f.unit==='km'?'Les kilomètres avantagent ceux qui courent vite : idéal entre coureurs. Pour un groupe mélangé (marche et course), les points d’effort sont plus justes.':'Points par minute : marche 1, marche en pente (4 %) 2, forte pente (8 %) 3, footing 2, footing en pente 3, course rapide 3.';
+    $('cTargetBox').hidden=f.formula==='classement';$('cTargetLab').textContent=f.formula==='collectif'?`Objectif commun (${UNIT[f.unit][1]})`:`Objectif à atteindre (${UNIT[f.unit][1]})`;
+    $('cTarget').placeholder=f.unit==='km'?(f.formula==='collectif'?'300':'100'):(f.formula==='collectif'?'3000':'1000')};
+  for(const g of document.querySelectorAll('#cForm .chips'))g.onclick=e=>{const b=e.target.closest('button');if(!b)return;f[g.dataset.f]=b.dataset.v;draw()};draw();
+  $('cBack').onclick=()=>{defiMode='list';renderDefi()};
+  $('cForm').onsubmit=async ev=>{ev.preventDefault();const name=$('cName').value.trim(),target=+$('cTarget').value,st0=$('cStart').value,en=$('cEnd').value;
+    const kinds=[...document.querySelectorAll('#cForm .kinds input:checked')].map(i=>i.value);
+    if(!name)return defiMsg('Donne un nom au challenge.');if(f.formula!=='classement'&&!(target>0))return defiMsg('Indique l’objectif à atteindre.');
+    if(!st0||!en||en<st0)return defiMsg('La date de fin doit être après la date de début.');if(en<dkey(today()))return defiMsg('La date de fin est déjà passée.');
+    if(!kinds.length)return defiMsg('Coche au moins un type de séance.');
+    $('cGo').disabled=true;
+    try{const {data,error}=await SB.from('challenges').insert({name,unit:f.unit,formula:f.formula,target:f.formula==='classement'?null:target,starts_on:st0,ends_on:en,kinds}).select().single();if(error)throw error;
+      const j=await SB.rpc('join_challenge',{p_code:data.code,p_profile:who});if(j.error)throw j.error;
+      defiCur=data;defiMode='detail';renderDefi()}
+    catch(e){defiMsg(defiErr(e));$('cGo').disabled=false}};
+}
+async function renderDefiJoin(){
+  const box=$('vDefi');const adults=IDS.filter(id=>!PEOPLE[id].kid);
+  box.innerHTML=`<div class="card"><h2>Rejoindre un challenge</h2><form id="jForm" class="form" novalidate><label for="jCode">Code du challenge</label><input id="jCode" maxlength="8" style="text-transform:uppercase;letter-spacing:.1em" value="${esc(defiCode)}" placeholder="A1B2C3"><button type="submit">Voir le challenge</button></form><div id="jPrev"></div><p id="dMsg" class="warnt"></p><button id="jBack" style="width:100%;margin-top:8px">Retour</button></div>`;
+  $('jBack').onclick=()=>{defiMode='list';renderDefi()};
+  const show=async()=>{const code=$('jCode').value.trim().toUpperCase();if(code.length<4)return defiMsg('Le code fait 6 caractères.');defiMsg('');
+    const {data,error}=await SB.rpc('challenge_preview',{p_code:code});if(error)return defiMsg(defiErr(error));const c=(data||[])[0];if(!c)return defiMsg('Ce code ne correspond à aucun challenge.');
+    let pid=adults.includes(who)?who:adults[0];
+    const draw=()=>{$('jPrev').innerHTML=`<div class="note" style="margin-top:12px"><h3>${esc(c.name)}</h3><p style="margin:2px 0">${FORM[c.formula]} · ${esc(defiRule(c))}</p><p style="margin:2px 0">${c.membres} membre${c.membres>1?'s':''} · séances qui comptent : ${c.kinds.map(kindName).map(esc).join(', ')}</p></div>
+      <label style="display:block;margin-top:12px;font-size:14px;color:var(--mute)">Quel profil participe ?</label><div class="chips" id="jWho">${adults.map(id=>`<button type="button" data-v="${id}" aria-pressed="${id===pid}">${esc(PEOPLE[id].name)}</button>`).join('')}</div>
+      <p class="note">En rejoignant, ton pseudo <b>« ${esc(PEOPLE[pid].name)} »</b> et tes ${UNIT[c.unit][1]} seront visibles par les autres membres de ce challenge. Rien d’autre (ni poids, ni programme, ni détail des séances). Tu peux quitter le challenge à tout moment.</p>
+      <button class="go" id="jGo" style="width:100%">J’accepte et je rejoins</button>`;
+      $('jWho').onclick=e=>{const b=e.target.closest('button');if(!b)return;pid=b.dataset.v;draw()};
+      $('jGo').onclick=async()=>{$('jGo').disabled=true;const r=await SB.rpc('join_challenge',{p_code:code,p_profile:pid});if(r.error){defiMsg(defiErr(r.error));$('jGo').disabled=false;return}
+        who=pid;lsSet('tapis-compte-profil',who);const {data:cc}=await SB.from('challenges').select('*').eq('id',r.data).maybeSingle();defiCur=cc||{...c,id:r.data,code};defiMode='detail';renderAll()}};
+    if(!adults.length)return defiMsg('Ajoute d’abord un profil adulte.');draw()};
+  $('jForm').onsubmit=e=>{e.preventDefault();show()};if(defiCode)show();
+}
+async function renderDefiDetail(c){
+  const box=$('vDefi');box.innerHTML='<div class="card"><p class="mute">Chargement du classement…</p></div>';
+  const {data,error}=await SB.rpc('challenge_board',{p_challenge:c.id});
+  if(error){box.innerHTML=`<div class="card"><p class="warnt">${esc(defiErr(error))}</p><button id="dBack">Retour</button></div>`;$('dBack').onclick=()=>{defiMode='list';renderDefi()};return}
+  const rows=(data||[]).map(r=>({...r,total:+r.total||0})),u=UNIT[c.unit],tg=+c.target||0,ended=c.ends_on<dkey(today());
+  let body='';
+  if(c.formula==='collectif'){const sum=rows.reduce((a,r)=>a+r.total,0),pc=Math.min(100,tg?sum/tg*100:0),left=Math.max(0,tg-sum);
+    body=`<div class="gauge"><i style="width:${pc}%"></i></div><p style="font-size:20px;margin:6px 0 0"><b>${fmtN(sum,c.unit)}</b> / ${fmtN(tg,c.unit)} ${u[1]}</p>
+    <p class="${left?'':'done'}" style="margin:2px 0 8px">${left?`Il reste <b>${fmtN(left,c.unit)} ${u[1]}</b> à faire ensemble.`:'Objectif atteint, bravo à toute l’équipe !'}</p>
+    <table class="hist"><tbody>${[...rows].sort((a,b)=>b.total-a.total).map(r=>`<tr class="${r.profile_id===who?'me':''}"><td>${esc(r.display_name)}</td><td class="r">${fmtN(r.total,c.unit)} ${u[2]}</td></tr>`).join('')}</tbody></table>`}
+  else{const sorted=[...rows].sort((a,b)=>c.formula==='course'?((a.arrive_le?0:1)-(b.arrive_le?0:1)||(a.arrive_le&&b.arrive_le?new Date(a.arrive_le)-new Date(b.arrive_le):b.total-a.total)):b.total-a.total);
+    body=`<ol class="board2">${sorted.map((r,i)=>`<li class="${r.profile_id===who?'me':''}"><span class="rk">${i+1}</span><span class="nm">${esc(r.display_name)}${r.arrive_le?` <small class="done">arrivé(e) le ${new Date(r.arrive_le).toLocaleDateString('fr-FR',{day:'numeric',month:'short'})}</small>`:''}</span><span class="tt">${fmtN(r.total,c.unit)} ${u[2]}</span>${c.formula==='course'?`<span class="bar"><i style="width:${Math.min(100,tg?r.total/tg*100:0)}%"></i></span>`:''}</li>`).join('')}</ol>`}
+  const link=location.origin+location.pathname+'?defi='+(c.code||'');
+  box.innerHTML=`<div class="card cur"><div class="row"><span class="pill">${FORM[c.formula]} · ${u[1]}</span>${ended?'<span class="pill">Terminé</span>':`<span class="pill">jusqu’au ${dLong(c.ends_on)}</span>`}</div>
+   <h2 style="margin-top:6px">${esc(c.name)}</h2><p class="mute" style="margin:0 0 10px">${esc(defiRule(c))}</p>${body}
+   <p class="mute" style="font-size:13px;margin:8px 0 0">Séances qui comptent : ${(c.kinds||[]).map(kindName).map(esc).join(', ')}.</p></div>
+  ${ended?'':`<div class="card"><h3>Inviter</h3><p style="margin:0">Code : <b class="code">${esc(c.code||'')}</b></p>
+   <div class="inl"><button id="dShare" style="background:var(--blue)">Partager le lien</button><button id="dCopy">Copier le lien</button></div>
+   <form id="iForm" class="form"><label for="iMail">Ou inviter par adresse e-mail exacte</label><input id="iMail" type="email" placeholder="prenom@exemple.fr"><button type="submit">Envoyer l’invitation</button></form></div>`}
+  <p id="dMsg" class="warnt"></p>
+  <div class="inl"><button id="dBack" style="flex:1">Retour</button><button id="dLeave" style="flex:1">Quitter le challenge</button>${c.creator===USER.id?'<button id="dDel" class="danger" style="flex:1">Supprimer le challenge</button>':''}</div>`;
+  $('dBack').onclick=()=>{defiMode='list';renderDefi()};
+  if($('dCopy')){const cpy=async()=>{try{await navigator.clipboard.writeText(link);defiMsg('Lien copié : envoie-le par SMS ou WhatsApp.',true)}catch(e){defiMsg('Copie impossible : code '+c.code)}};
+    $('dCopy').onclick=cpy;$('dShare').onclick=async()=>{if(navigator.share){try{await navigator.share({title:c.name,text:`Rejoins mon challenge « ${c.name} » sur Tapis de course (code ${c.code}) :`,url:link})}catch(e){}}else cpy()};
+    $('iForm').onsubmit=async e=>{e.preventDefault();const m=$('iMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(m))return defiMsg('Adresse e-mail invalide.');
+      const r=await SB.rpc('invite_by_email',{p_challenge:c.id,p_email:m});if(r.error)return defiMsg(defiErr(r.error));$('iMail').value='';
+      defiMsg('C’est noté : si cette adresse a un compte, l’invitation apparaîtra dans son onglet Challenges. Sinon, envoie-lui plutôt le lien.',true)}}
+  $('dLeave').onclick=async()=>{const b=$('dLeave');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer : quitter';return}
+    const {error}=await SB.from('challenge_members').delete().eq('challenge_id',c.id).eq('profile_id',who);if(error)return defiMsg(defiErr(error));defiMode='list';renderDefi()};
+  if($('dDel'))$('dDel').onclick=async()=>{const b=$('dDel');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer : supprimer pour tous';return}
+    const {error}=await SB.from('challenges').delete().eq('id',c.id);if(error)return defiMsg(defiErr(error));defiMode='list';renderDefi()};
 }
 
 async function boot(){
