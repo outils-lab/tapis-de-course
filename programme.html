@@ -57,7 +57,6 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 .sync.err{background:color-mix(in srgb,var(--run) 18%,transparent);color:var(--run)}
 </style>
 <header class="hd">
-  <a href="./">‹ Séance libre</a>
   <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1 id="hTitle">Programme famille</h1></div>
   <div class="conn"><button class="b-ble" id="bConn">Connecter le tapis</button><button class="b-hr" id="bHr">Ceinture cardio</button></div>
   <p class="status" id="status">Tapis non connecté : les séances marchent aussi en mode guidé (on règle le tapis à la main).</p>
@@ -69,8 +68,8 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 .who button{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:60px;text-align:left;display:flex;flex-direction:column;justify-content:center;line-height:1.2;padding:6px 12px}
 .who b{font:800 21px "Barlow Condensed",sans-serif}.who span{font-size:13px;color:var(--mute);font-weight:400}
 .who button[aria-pressed=true]{border-color:var(--run);box-shadow:inset 0 0 0 1px var(--run)}
-.tabs{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
-.tabs button{flex:1 0 auto;background:transparent;color:var(--mute);border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:0 6px;font-size:15px}
+.tabs{display:flex;gap:0;margin-top:12px;overflow-x:auto}
+.tabs button{flex:1 1 auto;background:transparent;color:var(--mute);border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:0 2px;font-size:14px;white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--run)}
 body.playing .who,body.playing .tabs,body.playing .hd>a{display:none}
 html.playing,html.playing body{overscroll-behavior-y:none}
@@ -92,7 +91,7 @@ body.gate .who,body.gate .tabs{display:none}
 .danger{background:var(--stop)!important}
 .plist{list-style:none;padding:0;margin:6px 0 10px}.plist li{padding:6px 0;border-bottom:1px solid var(--line)}
 .who .addp{border-style:dashed}
-.alcb{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:62px;line-height:1.25;margin-top:6px}.alcb span{font-weight:400;font-size:14px;color:var(--mute)}
+.alcb{box-sizing:border-box;text-decoration:none;justify-content:center;padding:6px 14px;border-radius:12px;font-weight:600;width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:62px;line-height:1.25;margin-top:6px}.alcb span{font-weight:400;font-size:14px;color:var(--mute)}
 .tips{margin:6px 0 0;padding-left:18px;font-size:15px}.tips li{margin:3px 0}
 .alcv{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.alcv ul{margin:4px 0 8px;padding-left:18px;font-size:15px}
 
@@ -101,6 +100,7 @@ body.gate .who,body.gate .tabs{display:none}
 <div class="who" id="who"></div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="vNow" aria-selected="true">Ma séance</button>
+  <button role="tab" data-v="vCarte" aria-selected="false" id="tabCarte">À la carte</button>
   <button role="tab" data-v="vPlan" aria-selected="false">Programme</button>
   <button role="tab" data-v="vProg" aria-selected="false">Progrès</button>
   <button role="tab" data-v="vSet" aria-selected="false">Réglages</button>
@@ -118,6 +118,7 @@ body.gate .who,body.gate .tabs{display:none}
 <section id="vNew" hidden></section>
 <section id="vNow"></section>
 <section id="vAlc" hidden></section>
+<section id="vCarte" hidden></section>
 
 <style>
 .plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
@@ -488,6 +489,10 @@ function buildAlc(id,key,min){const P=PEOPLE[id],A=ALC[key],s=S[id],p=paces(id,M
   for(const x of steps){x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
   return{id,idx:-1,alc:key,min,maint:false,title:A.t+(min<A.variants[0]?' (version courte)':''),why:A.why,steps,desc,isTest:false}}
 let alcPick=null;
+function carteList(){return`<div class="card"><h3>Séances à la carte</h3><p class="mute" style="margin:0 0 8px">En dehors du programme, quand tu veux : elles ne le font pas avancer et ne changent pas tes allures.</p>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${esc(A.sub)} · ${A.variants.join(' ou ')} min</span></button>`).join('')}
+  <a class="alcb" href="seance-libre.html"><b>Fractionné 20 min</b><span>Côtes rapides et récupérations, la séance libre d’origine · 20 min</span></a></div>`}
+function bindCarte(root){for(const b of root.querySelectorAll('[data-alc]'))b.onclick=()=>{alcPick=b.dataset.alc;view='vAlc';renderAll();scrollTo(0,0)}}
+function renderCarte(){$('vCarte').innerHTML=carteList();bindCarte($('vCarte'))}
 function renderAlc(){const P=PEOPLE[who],A=ALC[alcPick];
   $('vAlc').innerHTML=`<div class="card cur"><span class="pill">Séance à la carte</span><h2 style="margin-top:8px">${esc(A.t)}</h2><p style="margin:0">${esc(A.sub)}</p><p class="why">${esc(A.why)}</p>
   <h3>Avant de démarrer</h3><ul class="tips">${A.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
@@ -495,7 +500,7 @@ function renderAlc(){const P=PEOPLE[who],A=ALC[alcPick];
   <p class="mute">En dehors du programme : elle ne le fait pas avancer et ne change pas tes allures. Elle apparaît dans ton historique.</p>
   <button id="alcBack" style="width:100%;margin-top:6px">Retour</button></div>`;
   for(const b of $('vAlc').querySelectorAll('button[data-m]'))b.onclick=()=>openSafety(buildAlc(who,alcPick,+b.dataset.m));
-  $('alcBack').onclick=()=>{view='vNow';renderAll()}}
+  $('alcBack').onclick=()=>{view='vCarte';renderAll()}}
 const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
 
 /* ================= règles de repos ================= */
@@ -521,10 +526,10 @@ function restMsg(id){
 /* ================= affichage ================= */
 let view='vNow';
 function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who&&view!=='vNew'}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')+(MODE==='compte'?'<button data-k="__new" class="addp"><b>+ Ajouter</b><span>un profil</span></button>':'')}
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew'||(view==='vAlc'&&PEOPLE[who].kid))view='vNow';renderAll()});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew'||((view==='vAlc'||view==='vCarte')&&PEOPLE[who].kid))view='vNow';renderAll()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
-function showView(v){for(const id of['vAuth','vNew','vAlc','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
-function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];renderWho();showView(view);({vNew:renderNew,vAlc:renderAlc,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+function showView(v){for(const id of['vAuth','vNew','vAlc','vCarte','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='vAlc'?'vCarte':v)))}
+function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];{const kid=!!(PEOPLE[who]&&PEOPLE[who].kid);$('tabCarte').hidden=kid;if(kid&&(view==='vCarte'||view==='vAlc'))view='vNow'}renderWho();showView(view);({vNew:renderNew,vAlc:renderAlc,vCarte:renderCarte,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
 
 function renderNow(){
   const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
@@ -543,10 +548,10 @@ function renderNow(){
   <p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p></div>`;
   if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
     if(nx.length)h+=`<div class="card"><h3>Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${i+2}. ${esc(t)} · bloquée</li>`).join('')}</ul></div>`}
-  if(!P.kid)h+=`<div class="card"><h3>Séances à la carte</h3><p class="mute" style="margin:0 0 8px">En dehors du programme, quand tu veux.</p>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${esc(A.sub)} · ${A.variants.join(' ou ')} min</span></button>`).join('')}</div>`;
+  if(!P.kid)h+=carteList();
   $('vNow').innerHTML=h;
   $('bGo').onclick=()=>openSafety(X);
-  for(const b of $('vNow').querySelectorAll('[data-alc]'))b.onclick=()=>{alcPick=b.dataset.alc;view='vAlc';renderAll();scrollTo(0,0)};
+  bindCarte($('vNow'));
   if(R){$('bRes').onclick=()=>resumeRun(R);$('bDrop').onclick=()=>{clearRun();renderNow()}}
 }
 
