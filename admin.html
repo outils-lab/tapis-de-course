@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Back office · Tapis de course</title>
+<link rel="icon" href="favicon-32.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#121417);--card:light-dark(#fff,#1c1f23);--ink:light-dark(#16181b,#eef0f2);--mute:light-dark(#5c6168,#9aa1a9);--line:light-dark(#dcd8cf,#2c3036);--run:#e2522b;--rec:#1f8a7e;--stop:#c8102e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:28px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
+a{color:var(--run)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat small{display:block;color:var(--mute);font-size:13px}.stat b{font-size:32px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:600}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+input{font:16px system-ui;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%;margin-top:4px}
+label{display:block;margin-top:10px;color:var(--mute);font-size:14px}
+button{font:600 16px system-ui;min-height:44px;border:0;border-radius:10px;padding:0 16px;background:var(--rec);color:#fff;cursor:pointer;margin-top:12px}
+.mute{color:var(--mute)}.err{color:var(--stop);font-weight:600}
+.ok{color:var(--rec)}.no{color:var(--stop)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><h1>Back office</h1><a href="programme.html">‹ Retour à l’appli</a></div>
+  <p class="mute">Chiffres d’ensemble et liste des comptes. Par choix, les poids et le détail des profils n’apparaissent jamais ici.</p>
+  <div id="app"><p class="mute">Chargement…</p></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async()=>{
+  const $=id=>document.getElementById(id),app=$('app');
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const d=v=>v?new Date(v).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'}):'–';
+  const dt=v=>v?new Date(v).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'–';
+  if(!window.supabase){app.innerHTML='<p class="err">Pas de connexion internet.</p>';return}
+  const SB=supabase.createClient('https://kfbdypfmczfrvvhxpimi.supabase.co','sb_publishable_SJaokFXVbnwfvAf6yFZIqw_eUhK5iPx');
+  const login=(msg)=>{app.innerHTML=`<div class="card" style="max-width:420px"><h2>Connexion</h2><form id="f"><label for="m">Adresse e-mail</label><input id="m" type="email" autocomplete="email"><label for="p">Mot de passe</label><input id="p" type="password" autocomplete="current-password"><p id="e" class="err">${esc(msg||'')}</p><button>Se connecter</button></form></div>`;
+    $('f').onsubmit=async ev=>{ev.preventDefault();const {error}=await SB.auth.signInWithPassword({email:$('m').value.trim(),password:$('p').value});if(error){$('e').textContent='E-mail ou mot de passe incorrect.';return}show()}};
+  async function show(){
+    const {data:{session}}=await SB.auth.getSession();if(!session)return login();
+    const {data:adm}=await SB.from('admins').select('user_id').eq('user_id',session.user.id).maybeSingle();
+    if(!adm){app.innerHTML=`<div class="card"><h2>Accès réservé</h2><p>Ce compte (${esc(session.user.email)}) n’est pas administrateur.</p></div>`;return}
+    const [st,ac,rp]=await Promise.all([SB.rpc('admin_stats'),SB.rpc('admin_accounts'),SB.from('treadmill_reports').select('*').order('created_at',{ascending:false})]);
+    if(st.error){app.innerHTML=`<p class="err">${esc(st.error.message)}</p>`;return}
+    const s=st.data,yn=v=>v?'<span class="ok">oui</span>':'<span class="no">non</span>';
+    const tiles=[['Comptes',s.comptes],['Nouveaux (7 j)',s.comptes_7j],['Profils',s.profils],['Actifs (7 j)',s.actifs_7j],['Séances (7 j)',s.seances_7j],['Séances au total',s.seances_total],['Séances terminées',s.seances_terminees],['Rapports de tapis',s.rapports_tapis]];
+    app.innerHTML=`<div class="stats">${tiles.map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v??0}</b></div>`).join('')}</div>
+    <div class="card"><h2>Comptes</h2><div class="scroll"><table><thead><tr><th>E-mail</th><th>Inscription</th><th>Dernière connexion</th><th class="n">Profils</th><th class="n">Séances</th><th>Dernière séance</th></tr></thead><tbody>
+    ${(ac.data||[]).map(a=>`<tr><td>${esc(a.email)}</td><td>${d(a.inscrit)}</td><td>${dt(a.derniere_connexion)}</td><td class="n">${a.profils}</td><td class="n">${a.seances}</td><td>${d(a.derniere_seance)}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Aucun compte.</td></tr>'}</tbody></table></div></div>
+    <div class="card"><h2>Tapis testés</h2><div class="scroll"><table><thead><tr><th>Date</th><th>Marque</th><th>Modèle</th><th>Connexion</th><th>Vitesse auto</th><th>Pente auto</th><th>Remarque</th></tr></thead><tbody>
+    ${(rp.data||[]).map(r=>`<tr><td>${d(r.created_at)}</td><td>${esc(r.brand)}</td><td>${esc(r.model)}</td><td>${yn(r.connects)}</td><td>${yn(r.speed_control)}</td><td>${yn(r.incline_control)}</td><td>${esc(r.comment)}</td></tr>`).join('')||'<tr><td colspan="7" class="mute">Aucun rapport pour l’instant.</td></tr>'}</tbody></table></div></div>
+    <p class="mute">Connecté : ${esc(session.user.email)} · <a href="#" id="out">se déconnecter</a></p>`;
+    $('out').onclick=async e=>{e.preventDefault();await SB.auth.signOut();login()};
+  }
+  show();
+})();
+</script>
+</body>
+</html>

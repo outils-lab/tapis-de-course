@@ -58,7 +58,7 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 </style>
 <header class="hd">
   <a href="./">‹ Séance libre</a>
-  <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1>Programme famille</h1></div>
+  <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1 id="hTitle">Programme famille</h1></div>
   <div class="conn"><button class="b-ble" id="bConn">Connecter le tapis</button><button class="b-hr" id="bHr">Ceinture cardio</button></div>
   <p class="status" id="status">Tapis non connecté : les séances marchent aussi en mode guidé (on règle le tapis à la main).</p>
   <div class="pills"><span class="awake" id="awake">Touche l'écran pour l'empêcher de se mettre en veille</span><span class="sync" id="syncP">Synchro non réglée</span></div>
@@ -74,6 +74,25 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--run)}
 body.playing .who,body.playing .tabs,body.playing .hd>a{display:none}
 html.playing,html.playing body{overscroll-behavior-y:none}
+body.gate .who,body.gate .tabs{display:none}
+.form label{display:block;font-size:14px;color:var(--mute);margin-top:12px}
+.form input:not([type=checkbox]){font:600 17px Barlow,sans-serif;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);display:block;margin-top:2px;width:100%}
+.form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form button[type=submit],.form .go{width:100%;margin-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.chips.col{flex-direction:column}
+.chips button{flex:1 1 auto;background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:44px;font-size:15px}
+.chips button[aria-pressed=true]{border-color:var(--run);background:color-mix(in srgb,var(--run) 12%,var(--card))}
+.chk{display:flex!important;gap:10px;align-items:flex-start;color:var(--ink)!important;font-size:14px!important;line-height:1.4}
+.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px;accent-color:var(--run)}
+.note{font-size:13px;color:var(--mute);background:var(--bg);border-radius:10px;padding:8px 10px;margin:8px 0 0}
+.warnt{color:var(--stop);font-weight:600;min-height:1em;margin:10px 0 0}
+.seg{display:flex;gap:6px}.seg button{flex:1;background:var(--bg);color:var(--ink);border:2px solid var(--line)}.seg button[aria-pressed=true]{border-color:var(--run)}
+.lnk{background:none!important;color:var(--run)!important;min-height:36px;padding:0 4px;text-decoration:underline;font-size:14px;flex:0 0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 16px;border-radius:12px;background:var(--bg);border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600}
+.danger{background:var(--stop)!important}
+.plist{list-style:none;padding:0;margin:6px 0 10px}.plist li{padding:6px 0;border-bottom:1px solid var(--line)}
+.who .addp{border-style:dashed}
+
 .vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.vrow button{min-height:40px;padding:0 14px;font-size:14px}.vrow select{min-height:40px;max-width:60%;font:15px Barlow,sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
 </style>
 <div class="who" id="who"></div>
@@ -92,6 +111,8 @@ html.playing,html.playing body{overscroll-behavior-y:none}
 .nextl{list-style:none;margin:6px 0 0;padding:0;font-size:15px;color:var(--mute)}
 .done{color:var(--rec);font-weight:600}
 </style>
+<section id="vAuth" hidden></section>
+<section id="vNew" hidden></section>
 <section id="vNow"></section>
 
 <style>
@@ -202,6 +223,7 @@ code{overflow-wrap:anywhere}
 <section id="vEnd" hidden><div class="card res" id="endC"></div></section>
 
 </div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 {
 /* ================= outils ================= */
@@ -225,13 +247,13 @@ const RACE=new Date(2027,2,28),TAPER=new Date(2027,2,19),T4LIMIT=new Date(2027,2
 
 /* ================= les coureurs ================= */
 const PEOPLE={
-  romain:{name:'Romain',adult:true,cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:2,
+  romain:{name:'Romain',adult:true,prog:'10k',cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:2,
     goal:'Perdre du poids et tenir facilement le 10 km en 1 h',sub:'Brûler + 10 km en 1 h'},
-  barbara:{name:'Barbara',adult:true,kcal:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
+  barbara:{name:'Barbara',adult:true,prog:'perte',kcal:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
     goal:'Perte de poids : bouger 30 min avec plaisir, de plus en plus facilement',sub:'Brûler, progresser, sans se casser'},
-  raphael:{name:'Raphaël',kid:true,fem:false,cap:15,icap:6,rec:5,testDist:1500,defV:11.5,perWeek:1,
+  raphael:{name:'Raphaël',kid:true,prog:'enfant',fem:false,cap:15,icap:6,rec:5,testDist:1500,defV:11.5,perWeek:1,
     goalT:405,bonusT:385,lineTop:420,linePod:385,catLabel:'garçons benjamins 2027',ref:[360,362,409,412,414,419,420,422,440,456],sub:'Tiziana 2027 · objectif 6:45'},
-  nina:{name:'Nina',kid:true,fem:true,cap:12.5,icap:6,rec:4.5,testDist:1500,defV:9.5,perWeek:1,
+  nina:{name:'Nina',kid:true,prog:'enfant',fem:true,cap:12.5,icap:6,rec:4.5,testDist:1500,defV:9.5,perWeek:1,
     goalT:510,bonusT:495,lineTop:525,linePod:495,catLabel:'filles poussines 2027',ref:[450,497,500,500,530,532,536,618,642,646],sub:'Tiziana 2027 · objectif 8:30'}
 };
 const IDS=Object.keys(PEOPLE);
@@ -396,8 +418,8 @@ const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
 const blank=()=>({idx:0,cycle:0,tests:[],log:[],bonus:0,pts:0,hd:0,badges:[],updated:0,keep:0});
 let S={};for(const id of IDS)S[id]=blank();
 try{const s=JSON.parse(localStorage.getItem('famille-tapis')||'null');if(s)for(const id of IDS)if(s[id])S[id]={...blank(),...s[id]}}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem('famille-tapis',JSON.stringify(S))}catch(e){}};
-const touch=id=>{S[id].updated=Date.now();saveLocal()};
+const saveLocal=()=>{try{localStorage.setItem(MODE==='compte'?cacheKey():'famille-tapis',JSON.stringify(S))}catch(e){}};
+const touch=id=>{S[id].updated=Date.now();saveLocal();if(MODE==='compte')cloudSave(id)};
 let who='romain';try{const k=localStorage.getItem('famille-profil');if(PEOPLE[k])who=k}catch(e){}
 
 function paces(id,idx){
@@ -408,7 +430,7 @@ function paces(id,idx){
     const f=clamp((idx-sT)/(12-sT),0,1),course=vT+Math.min((target-vT)*f,.2*Math.max(0,idx-sT))+b;
     return{test:vT,course,end:.725*vT+b,rapide:course*1.075,est:!last};
   }
-  if(id==='romain'){
+  if(P.prog==='10k'){
     const v=last?last.v:P.defV,vma=v/.9,pred10=v*Math.pow(.3,.06),seuil=.85*vma;
     return{test:v,vma:vma+b,vmaL:.95*vma+b,seuil:seuil+b,ef:.7*vma+b,a10:Math.min(10.9,pred10+.3,seuil+.4)+b,fast:vma+b,pred10,est:!last};
   }
@@ -441,6 +463,8 @@ function build(id,idx,maint){
     desc=[`Échauffement de ${Math.round(warm.reduce((a,x)=>a+x.d,0)/60)} min`,`${fr(P.testDist/1000)} km à 1 % : c’est toi qui règles la vitesse`,`Départ conseillé : ${kmh(sv)} km/h`];
   }else({steps,desc}=def.b(p,P,s.cycle));
   for(const x of steps){if(!x.dist)x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
+  if(P.minutes&&!def.test&&!P.kid){const e=steps.reduce((a,x)=>a+(x.d||0),0),f=clamp(P.minutes*60/e,.7,1.4);
+    if(Math.abs(f-1)>.08){for(const x of steps)if(!x.dist)x.d=Math.max(10,Math.round(x.d*f/5)*5);desc=[...desc,`Durées ajustées pour tenir en ${P.minutes} min environ`]}}
   return{id,idx,maint,title,why,steps,desc,isTest:!!def.test};
 }
 const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
@@ -467,11 +491,11 @@ function restMsg(id){
 
 /* ================= affichage ================= */
 let view='vNow';
-function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who}"><b>${PEOPLE[id].name}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')}
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;who=b.dataset.k;try{localStorage.setItem('famille-profil',who)}catch(x){}renderAll()});
+function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who&&view!=='vNew'}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')+(MODE==='compte'?'<button data-k="__new" class="addp"><b>+ Ajouter</b><span>un profil</span></button>':'')}
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew')view='vNow';renderAll()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
-function showView(v){for(const id of['vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
-function renderAll(){renderWho();showView(view);({vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+function showView(v){for(const id of['vAuth','vNew','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];renderWho();showView(view);({vNew:renderNew,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
 
 function renderNow(){
   const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
@@ -519,14 +543,14 @@ function renderProg(){
   const best=s.tests.length?Math.min(...s.tests.map(t=>t.t)):null;
   let st4='';
   if(P.kid)st4=`<div class="stat"><small>Meilleur 1,5 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Allure course</small><span class="num">${kmh(Math.min(P.cap,p.course))}</span> km/h</div><div class="stat"><small>Allure endurance</small><span class="num">${kmh(p.end)}</span> km/h</div>`;
-  else if(who==='romain')st4=`<div class="stat"><small>10 km prévu</small><span class="num">${hms(10/p.pred10*3600)}</span></div><div class="stat"><small>VMA estimée</small><span class="num">${kmh(p.vma)}</span> km/h</div><div class="stat"><small>Seuil</small><span class="num">${kmh(p.seuil)}</span> km/h</div>`;
+  else if(PEOPLE[who].prog==='10k')st4=`<div class="stat"><small>10 km prévu</small><span class="num">${hms(10/p.pred10*3600)}</span></div><div class="stat"><small>VMA estimée</small><span class="num">${kmh(p.vma)}</span> km/h</div><div class="stat"><small>Seuil</small><span class="num">${kmh(p.seuil)}</span> km/h</div>`;
   else st4=`<div class="stat"><small>Meilleur 2 km</small><span class="num">${best?mmss(best):'–'}</span></div><div class="stat"><small>Footing</small><span class="num">${kmh(p.ef)}</span> km/h</div><div class="stat"><small>Rapide</small><span class="num">${kmh(p.rapide)}</span> km/h</div>`;
   let h=`<div class="card"><h2>${P.name}</h2><p class="mute" style="margin:0">${esc(P.kid?`Objectif : ${mmss(P.goalT)} (${kmh(5400/P.goalT)} km/h) · Top 10 : ${mmss(P.lineTop)} · Podium : ${mmss(P.linePod)} · Vitesse max ${fr(P.cap)} km/h`:P.goal)}</p>
   <div class="stats">${st4}<div class="stat"><small>Km parcourus</small><span class="num">${fr(km.toFixed(1))}</span></div><div class="stat"><small>Minutes d’effort</small><span class="num">${Math.round(mins)}</span></div><div class="stat"><small>Séances faites</small><span class="num">${s.log.filter(l=>l.ok&&l.tm).length}</span></div></div>
   ${p.est?'<p class="mute">Allures provisoires jusqu’au premier test.</p>':''}${P.kid&&best?`<p>${esc(rankTxt(who,best))}</p>`:''}</div>
-  <div class="card"><h3>${P.kid?'Tests 1,5 km':who==='romain'?'10 km prévu après chaque test':'Tests 2 km'}</h3><p class="mute" style="margin:0">Plus le point est haut, plus c’est rapide.${P.kid?` Lignes : Top 10 (${mmss(P.lineTop)}), Objectif (${mmss(P.goalT)}) et Podium (${mmss(P.linePod)}) des ${P.catLabel}.`:who==='romain'?' Lignes : objectif 1 h et « facile » 55 min.':''}</p>
+  <div class="card"><h3>${P.kid?'Tests 1,5 km':PEOPLE[who].prog==='10k'?'10 km prévu après chaque test':'Tests 2 km'}</h3><p class="mute" style="margin:0">Plus le point est haut, plus c’est rapide.${P.kid?` Lignes : Top 10 (${mmss(P.lineTop)}), Objectif (${mmss(P.goalT)}) et Podium (${mmss(P.linePod)}) des ${P.catLabel}.`:PEOPLE[who].prog==='10k'?' Lignes : objectif 1 h et « facile » 55 min.':''}</p>
   <div class="fig"><svg id="chart" role="img" aria-label="Résultats des tests"></svg></div>
-  <div class="inl"><div style="width:130px"><label for="mT">Test fait dehors (min:s)</label><input id="mT" placeholder="${P.kid?'8:40':who==='romain'?'18:30':'14:00'}" inputmode="numeric"></div><button id="bMT" style="background:var(--rec)">Ajouter</button></div></div>
+  <div class="inl"><div style="width:130px"><label for="mT">Test fait dehors (min:s)</label><input id="mT" placeholder="${P.kid?'8:40':PEOPLE[who].prog==='10k'?'18:30':'14:00'}" inputmode="numeric"></div><button id="bMT" style="background:var(--rec)">Ajouter</button></div></div>
   <div class="card"><h3>Badges</h3>${s.badges.length?`<div class="badges">${s.badges.map((b,i)=>`<div class="badge">${medal(['var(--gold)','#9aa4ad','#b0703a'][i%3])}<span>${esc(b.l)}</span></div>`).join('')}</div>`:'<p class="mute">Le premier badge arrive dès la première séance !</p>'}</div>
   <div class="card"><h3>Historique</h3>${s.log.length?`<table class="hist"><thead><tr><th>Date</th><th>Séance</th><th class="opt">Ressenti</th><th>Km</th></tr></thead><tbody>${s.log.slice().reverse().slice(0,40).map(l=>`<tr><td>${dfmt(new Date(l.date+'T12:00'))}</td><td>${esc(l.title)}${l.ok?'':` <span class="pill">${l.reason==='douleur'?'arrêt douleur':'non terminée'}</span>`}</td><td class="opt">${l.feel?FEEL[l.feel-1][0]:'–'}</td><td class="r">${l.km?fr(l.km.toFixed(2)):'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">Aucune séance pour l’instant.</p>'}</div>`;
   $('vProg').innerHTML=h;
@@ -539,10 +563,10 @@ function renderProg(){
 function drawChart(){
   const sv=$('chart');if(!sv||$('vProg').hidden)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
   const P=PEOPLE[who],Ts=S[who].tests;
-  const pts=Ts.map(t=>who==='romain'?pred10(t.v):t.t);
-  const lines=P.kid?[[P.linePod,'var(--gold)','Podium'],[P.goalT,'var(--run)','Objectif'],[P.lineTop,'var(--rec)','Top 10']]:who==='romain'?[[3300,'var(--gold)','Facile'],[3600,'var(--rec)','Objectif']]:[];
+  const pts=Ts.map(t=>PEOPLE[who].prog==='10k'?pred10(t.v):t.t);
+  const lines=P.kid?[[P.linePod,'var(--gold)','Podium'],[P.goalT,'var(--run)','Objectif'],[P.lineTop,'var(--rec)','Top 10']]:PEOPLE[who].prog==='10k'?[[3300,'var(--gold)','Facile'],[3600,'var(--rec)','Objectif']]:[];
   const vals=[...lines.map(l=>l[0]),...pts];if(!vals.length){sv.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-size="14" fill="var(--mute)">Les tests apparaîtront ici</text>`;return}
-  const stepT=who==='romain'?300:30,lo=Math.floor((Math.min(...vals)-stepT/2)/stepT)*stepT,hi=Math.ceil((Math.max(...vals)+stepT/2)/stepT)*stepT;
+  const stepT=PEOPLE[who].prog==='10k'?300:30,lo=Math.floor((Math.min(...vals)-stepT/2)/stepT)*stepT,hi=Math.ceil((Math.max(...vals)+stepT/2)/stepT)*stepT;
   const L=50,R=10,Tp=12,B=26,n=Math.max(4,Ts.length),x=i=>L+(W-L-R)*(n===1?.5:i/(n-1)),y=t=>Tp+(H-Tp-B)*(t-lo)/(hi-lo);
   let g='';
   for(let t=lo;t<=hi;t+=stepT)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)"/><text x="${L-6}" y="${y(t)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${hms(t)}</text>`;
@@ -570,7 +594,7 @@ function checkBadges(id,rec,test){
     add('t'+nt,nt===1?'Premier test chronométré':`Test n°${nt} terminé`);
     if(prev.length&&test.t<Math.min(...prev))add('rec'+nt,`Record battu : ${Math.round(Math.min(...prev)-test.t)} s de mieux`);
     if(P.kid){if(test.t<=P.lineTop)add('top10','Temps du Top 10 atteint');if(test.t<=P.goalT)add('goal','Objectif atteint : '+mmss(P.goalT));if(test.t<=P.linePod)add('podium','Temps du podium atteint')}
-    if(id==='romain'){const p10=pred10(test.v);if(p10<=3600)add('h1','10 km prévu sous l’heure');if(p10<=3300)add('h55','10 km prévu en 55 min : facile !')}
+    if(PEOPLE[id].prog==='10k'){const p10=pred10(test.v);if(p10<=3600)add('h1','10 km prévu sous l’heure');if(p10<=3300)add('h55','10 km prévu en 55 min : facile !')}
   }
   return out;
 }
@@ -598,7 +622,7 @@ $('sfGo').onclick=()=>{ensureAudio();keepAwake();loadSession(pend)};
 let kcal=0;
 /* Calories : équations ACSM sur tapis (marche ≤ 6,5 km/h, course au-delà), selon le poids saisi sur ce téléphone. */
 const KG_KEY='tapis-poids-barbara';
-const getKg=()=>{try{const v=parseFloat(localStorage.getItem(KG_KEY));return v>=30&&v<=150?v:0}catch(e){return 0}};
+const getKg=()=>{const PP=PEOPLE[X?X.id:who];if(PP&&PP.kg)return PP.kg;try{const v=parseFloat(localStorage.getItem(KG_KEY));return v>=30&&v<=150?v:0}catch(e){return 0}};
 const kcalMin=(v,i,kg)=>{const S=v*1000/60,G=Math.max(0,i)/100,vo2=v<=6.5?.1*S+1.8*S*G+3.5:.2*S+.9*S*G+3.5;return vo2*kg/1000*5};
 let X=null,idx=-1,stepT0=0,pausedAt=0,running=false,started=false,malus=0,dist=0,tDist=0,runT=0,lastTick=0,timer=null,lastBeep=-1,cmdV=0,rampTok=0,ending=false;
 const cap=()=>PEOPLE[X.id].cap;
@@ -657,7 +681,7 @@ function loadSession(Y){
   $('pTitle').textContent=`${PEOPLE[Y.id].name} · ${Y.title}`;$('pStep').textContent='Prêt ?';$('pHint').textContent='Monte sur le tapis, accroche la clé, et appuie sur Démarrer.';
   $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
   $('pNext').innerHTML=`Première étape : <b>${esc(Y.steps[0].n)}</b>`;$('pBar').style.width='0';
-  const kc=!!PEOPLE[Y.id].kcal;$('kcBox').hidden=$('kgRow').hidden=!kc;$('remBox').classList.toggle('wide',!kc);$('kg').value=getKg()||'';drawKcal();$('pRem').textContent=mmss(remTotal());
+  const kc=!!PEOPLE[Y.id].kcal;$('kcBox').hidden=!kc;$('kgRow').hidden=!kc||!!PEOPLE[Y.id].kg;$('remBox').classList.toggle('wide',!kc);$('kg').value=getKg()||'';drawKcal();$('pRem').textContent=mmss(remTotal());
   $('bStart').hidden=false;$('bPause').disabled=true;$('bPause').textContent='Pause';$('stopP').hidden=true;$('bleP').hidden=true;$('cd').hidden=true;$('bMinus').hidden=$('bPlus').hidden=true;
 }
 function renderStep(){
@@ -744,7 +768,7 @@ function showEnd(reason){
     const prev=s.tests.slice(0,-1).map(t=>t.t),pb=prev.length?Math.min(...prev):null;
     h+=`<h2>Test terminé, bravo ${P.name} !</h2><div class="big num">${mmss(lastTest.t)}</div><p style="margin:0">${kmh(lastTest.v)} km/h de moyenne sur ${fr(P.testDist/1000)} km.${pb?(lastTest.t<pb?` Record battu de ${Math.round(pb-lastTest.t)} s !`:` Ton record reste ${mmss(pb)}.`):''}</p>`;
     if(P.kid)h+=`<p style="font-weight:600">${esc(rankTxt(X.id,lastTest.t))}</p>`;
-    if(X.id==='romain')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
+    if(PEOPLE[X.id].prog==='10k')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
     h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
   }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${P.name} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
@@ -782,6 +806,7 @@ let dirty=new Set();try{dirty=new Set(JSON.parse(localStorage.getItem('famille-d
 const saveDirty=()=>{try{localStorage.setItem('famille-dirty',JSON.stringify([...dirty]))}catch(e){}};
 function syncUi(t,c){const p=$('syncP');p.textContent=t;p.className='sync'+(c?' '+c:'')}
 async function pull(){
+  if(MODE==='compte')return cloudPull();
   if(!syncUrl){syncUi('Synchro non réglée');return}
   try{syncUi('Synchronisation…');const r=await fetch(syncUrl+(syncUrl.includes('?')?'&':'?')+'a=get',{cache:'no-store'});const j=await r.json();
     let ch=false;for(const id of IDS){const rem=j.profiles&&j.profiles[id];if(rem&&rem.updated>(S[id].updated||0)&&!dirty.has(id)){S[id]={...blank(),...rem};ch=true}}
@@ -791,6 +816,7 @@ async function pull(){
   }catch(e){syncUi('Synchro impossible (hors ligne ?)','err')}
 }
 async function push(id,log){
+  if(MODE==='compte'){cloudLog(id,log);cloudSave(id);return}
   if(!syncUrl)return;dirty.add(id);saveDirty();
   try{const r=await fetch(syncUrl,{method:'POST',body:JSON.stringify({person:id,name:PEOPLE[id].name,state:S[id],log:log?{date:log.date,title:log.title,ok:log.ok,min:log.min||0,km:log.km||0,feel:log.feel?FEEL[log.feel-1][0]:'',test:log.test||''}:null})});
     const j=await r.json();if(j.ok){dirty.delete(id);saveDirty();syncUi('Synchronisé','on')}else throw 0}
@@ -827,8 +853,10 @@ function doPost(e) {
   return sortie({ ok: true });
 }`;
 function renderSet(){
+  if(MODE==='compte'){$('vSet').innerHTML=accountCard()+`<div class="card"><h3>Sauvegarde</h3><p class="mute">Tes séances sont déjà sauvegardées dans ton compte. Tu peux aussi en garder une copie.</p><div class="inl"><button id="bExp" style="background:var(--blue)">Exporter (JSON)</button></div></div>`;
+    bindAccount();$('bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(Object.fromEntries(IDS.map(id=>[PEOPLE[id].name,S[id]])),null,1)],{type:'application/json'}));a.download=`tapis-de-course-${dkey(today())}.json`;document.body.appendChild(a);a.click();a.remove()};return}
   const link=syncUrl?location.origin+location.pathname+'?sync='+encodeURIComponent(syncUrl):'';
-  $('vSet').innerHTML=`<div class="card"><h2>Synchronisation entre téléphones</h2>
+  $('vSet').innerHTML=accountCard()+`<div class="card"><h2>Synchronisation entre téléphones</h2>
   <p class="mute">La progression de chacun est enregistrée dans un Google Sheets à toi. Chaque téléphone voit la même séance à faire.</p>
   ${syncUrl?`<p class="done">Synchro réglée sur ce téléphone.</p><div class="inl"><button id="bCopyLink" style="background:var(--blue)">Copier le lien pour les autres téléphones</button><button id="bPull">Synchroniser maintenant</button></div>
   <p class="mute">Envoie ce lien par SMS à Barbara : en l’ouvrant dans Chrome, son téléphone est réglé automatiquement.</p>`:''}
@@ -843,6 +871,7 @@ function renderSet(){
   <p class="mute">Quiconque a l’adresse /exec peut lire et écrire les données : garde-la pour la famille. Aucun poids ni donnée de santé n’y est enregistré.</p></div>
   <div class="card"><h3>Sauvegarde</h3><div class="inl"><button id="bExp" style="background:var(--blue)">Exporter (JSON)</button><label class="file">Importer<input type="file" id="fImp" accept="application/json,.json"></label></div></div>`;
   const cpy=async(t,ok)=>{try{await navigator.clipboard.writeText(t);say(ok,'ok')}catch(e){say('Copie impossible : sélectionne le texte à la main.','err')}};
+  bindAccount();
   $('bCopyGs').onclick=()=>cpy(GS,'Code copié.');
   if($('bCopyLink'))$('bCopyLink').onclick=()=>cpy(link,'Lien copié : envoie-le aux autres téléphones.');
   if($('bPull'))$('bPull').onclick=pull;
@@ -919,8 +948,213 @@ $('bHr').onclick=async()=>{if(!navigator.bluetooth)return noBle();
     await c.startNotifications();c.addEventListener('characteristicvaluechanged',e=>{const d=e.target.value;live.hr=d.getUint8(0)&1?d.getUint16(1,true):d.getUint8(1);drawLive()});$('bHr').textContent='Cardio connecté'}
   catch(e){hrDev=null;if(e.name==='SecurityError')noBle();else if(e.name!=='NotFoundError')say('Ceinture : '+e.message,'err')}};
 
-window.__fam={S:()=>S,build,paces,current,SEQ,PEOPLE,estDur,rankTxt};
-renderAll();keepAwake();pull();
+/* ================= comptes (Supabase) ================= */
+const SB_URL='https://kfbdypfmczfrvvhxpimi.supabase.co',SB_KEY='sb_publishable_SJaokFXVbnwfvAf6yFZIqw_eUhK5iPx';
+let MODE='local',SB=null,USER=null,IS_ADMIN=false,ROWS=[];
+const ORIG=JSON.parse(JSON.stringify(PEOPLE)),SEQ_BY={'10k':ROMAIN_SEQ,perte:BARB_SEQ,enfant:KID_SEQ};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const cacheKey=()=>'tapis-compte-'+(USER?USER.id:'');
+const ageOf=y=>new Date().getFullYear()-(+y||0);
+const LEVELS={marche:'Je marche, je ne cours pas encore',debut:'Je cours 10 à 20 min tranquillement',regulier:'Je cours 30 min ou plus',chrono:'Je connais mon temps sur 5 km'};
+function defVFor(c){const tenk=c.prog==='10k';
+  if(c.level==='chrono'&&+c.t5>0){const v5=5/(+c.t5/60);return r1(clamp(v5*(tenk?1.02:1.04),5,16))}
+  return {marche:tenk?7.5:6.5,debut:tenk?8.5:8,regulier:tenk?9.7:9}[c.level]||(tenk?8.5:8)}
+function personFromRow(r){
+  const c=r.config||{};let base;
+  if(c.legacy&&ORIG[c.legacy])base=ORIG[c.legacy];
+  else if(c.prog==='enfant')base=ORIG[c.sex==='F'?'nina':'raphael'];
+  else if(c.prog==='10k')base=ORIG.romain;else base=ORIG.barbara;
+  const P={...JSON.parse(JSON.stringify(base)),name:r.name,kcal:!base.kid,kg:+c.kg||0,cfg:c};
+  if(!c.legacy){
+    P.defV=defVFor(c);P.perWeek=+c.perWeek||P.perWeek;P.minutes=+c.minutes||0;if(c.sex==='F'&&!base.kid)P.walk=5.5;
+    if(base.prog==='perte'){P.goal=c.goalKg?`Perte de poids : objectif ${fr(c.goalKg)} kg, en douceur`:'Perte de poids, en douceur';P.sub=c.goalKg?`Objectif ${fr(c.goalKg)} kg`:'Perte de poids'}
+    else if(base.prog==='10k'){P.goal='Tenir le 10 km en 1 h, et brûler des calories';P.sub='10 km en 1 h'}
+  }
+  return P}
+function applyRows(rows){
+  let cache={};try{cache=JSON.parse(lsGet(cacheKey())||'{}')}catch(e){}
+  for(const k of Object.keys(PEOPLE))delete PEOPLE[k];for(const k of Object.keys(SEQ))delete SEQ[k];IDS.length=0;S={};
+  for(const r of rows){const P=personFromRow(r);PEOPLE[r.id]=P;SEQ[r.id]=SEQ_BY[P.prog]||BARB_SEQ;IDS.push(r.id);
+    const rem={...blank(),...(r.state||{})},loc=cache[r.id];
+    if(loc&&(loc.updated||0)>(rem.updated||0)){S[r.id]={...blank(),...loc};dirty.add(r.id)}else S[r.id]=rem}
+  saveDirty();saveLocal();
+  const k=lsGet('tapis-compte-profil');who=PEOPLE[k]?k:(IDS[0]||'');
+}
+async function loadRows(){
+  const {data,error}=await SB.from('profiles').select('*').order('created_at');
+  if(error)throw error;ROWS=data||[];lsSet(cacheKey()+'-rows',JSON.stringify(ROWS));return ROWS}
+async function enterAccount(user){
+  MODE='compte';USER=user;document.body.classList.remove('gate');
+  $('hTitle').textContent='Tapis de course';
+  try{ROWS=JSON.parse(lsGet(cacheKey()+'-rows')||'[]')}catch(e){ROWS=[]}
+  try{await loadRows();syncUi('Compte synchronisé','on')}catch(e){syncUi('Hors ligne : synchro en attente','err')}
+  try{const {data}=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();IS_ADMIN=!!data}catch(e){}
+  applyRows(ROWS);for(const id of[...dirty])cloudSave(id);
+  view=IDS.length?'vNow':'vNew';renderAll();
+}
+const saveTimers={};
+function cloudSave(id){if(MODE!=='compte'||!PEOPLE[id])return;dirty.add(id);saveDirty();clearTimeout(saveTimers[id]);
+  saveTimers[id]=setTimeout(async()=>{try{const {error}=await SB.from('profiles').update({state:S[id]}).eq('id',id);if(error)throw error;dirty.delete(id);saveDirty();syncUi('Compte synchronisé','on')}catch(e){syncUi('Hors ligne : synchro en attente','err')}},800)}
+async function cloudLog(id,log){if(MODE!=='compte'||!log)return;
+  try{await SB.from('sessions').insert({profile_id:id,day:log.date,title:log.title,ok:!!log.ok,minutes:log.min||0,km:log.km||0,kcal:log.kcal||null,feel:log.feel?FEEL[log.feel-1][0]:null,test:log.test||null})}catch(e){}}
+async function cloudPull(){if(MODE!=='compte')return;
+  try{syncUi('Synchronisation…');const rows=await loadRows();
+    const busy=document.body.classList.contains('playing');
+    if(!busy){for(const id of[...dirty])if(S[id]){const r=rows.find(x=>x.id===id);if(r)r.state=S[id]}applyRows(rows);renderAll()}
+    for(const id of[...dirty])cloudSave(id);syncUi('Compte synchronisé','on')}
+  catch(e){syncUi('Hors ligne : synchro en attente','err')}}
+
+/* ----- écran de connexion ----- */
+const errFr=e=>{const m=String(e&&e.message||e||'');
+  if(/Invalid login/i.test(m))return'E-mail ou mot de passe incorrect.';
+  if(/not confirmed/i.test(m))return'Adresse pas encore confirmée : clique sur le lien reçu par mail (pense aux spams).';
+  if(/already registered|already been registered/i.test(m))return'Un compte existe déjà avec cette adresse : connecte-toi.';
+  if(/rate limit|too many/i.test(m))return'Trop de tentatives : réessaie dans quelques minutes.';
+  if(/password/i.test(m)&&/(short|least|weak)/i.test(m))return'Mot de passe trop faible : 8 caractères minimum.';
+  if(/fetch|network/i.test(m))return'Pas de connexion internet.';
+  return'Erreur : '+m};
+let authTab='in';
+function showAuth(msg){
+  document.body.classList.add('gate');view='vAuth';showView('vAuth');
+  const up=authTab==='up';
+  $('vAuth').innerHTML=`<div class="card"><div class="seg"><button id="aIn" aria-pressed="${!up}">Se connecter</button><button id="aUp" aria-pressed="${up}">Créer un compte</button></div>
+  <h2 style="margin-top:12px">${up?'Créer mon compte':'Content de te revoir'}</h2>
+  <p class="mute">${up?'Un compte par foyer : tu y crées ensuite un profil pour chaque personne qui court. Tes séances sont sauvegardées et tu les retrouves sur tous tes appareils.':'Connecte-toi pour retrouver tes séances sur n’importe quel appareil.'}</p>
+  <form id="aForm" class="form" novalidate>
+    <label for="aMail">Adresse e-mail</label><input id="aMail" type="email" autocomplete="email" required>
+    <label for="aPw">Mot de passe${up?' (8 caractères minimum)':''}</label><input id="aPw" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="8" required>
+    ${up?`<label class="chk"><input type="checkbox" id="aOk"> <span>J’ai <b>18 ans ou plus</b>. Je suis en état de faire du sport et je m’entraîne sous ma responsabilité. Je sais que cette appli <b>ne remplace pas un avis médical</b> : en cas de doute (santé, grossesse, traitement, reprise après une longue pause), je demande d’abord l’avis d’un médecin. J’ai lu <a href="donnees.html" target="_blank" rel="noopener">l’usage de mes données</a>.</span></label>`:''}
+    <p id="aMsg" class="${msg&&msg.ok?'done':'warnt'}">${esc(msg&&msg.t||'')}</p>
+    <button class="go" id="aGo" type="submit">${up?'Créer mon compte':'Se connecter'}</button>
+  </form>
+  ${up?'':'<button id="aForgot" class="lnk">Mot de passe oublié ?</button>'}
+  </div>
+  <div class="card"><h3>Sans compte</h3><p class="mute">Les séances restent seulement sur cet appareil, comme avant. Tu pourras créer un compte plus tard et y importer tes séances.</p><button id="aLocal">Continuer sans compte</button></div>`;
+  $('aIn').onclick=()=>{authTab='in';showAuth()};$('aUp').onclick=()=>{authTab='up';showAuth()};
+  $('aLocal').onclick=()=>{lsSet('tapis-mode','local');document.body.classList.remove('gate');view='vNow';renderAll();pull()};
+  const m=$('aMsg'),setM=(t,ok)=>{m.textContent=t;m.className=ok?'done':'warnt'};
+  if($('aForgot'))$('aForgot').onclick=async()=>{const e=$('aMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return setM('Écris d’abord ton adresse e-mail ci-dessus.');
+    if(!SB)return setM('Pas de connexion internet.');const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
+    error?setM(errFr(error)):setM('Si un compte existe avec cette adresse, un mail pour choisir un nouveau mot de passe vient de partir.',true)};
+  $('aForm').onsubmit=async ev=>{ev.preventDefault();const e=$('aMail').value.trim(),pw=$('aPw').value;
+    if(!/^\S+@\S+\.\S+$/.test(e))return setM('Adresse e-mail invalide.');if(pw.length<8)return setM('Mot de passe trop court : 8 caractères minimum.');
+    if(up&&!$('aOk').checked)return setM('Coche la case pour confirmer que tu as lu et accepté ces conditions.');
+    if(!SB)return setM('Pas de connexion internet : réessaie plus tard, ou continue sans compte.');
+    $('aGo').disabled=true;setM(up?'Création du compte…':'Connexion…',true);
+    try{if(up){const {data,error}=await SB.auth.signUp({email:e,password:pw,options:{emailRedirectTo:location.origin+location.pathname,data:{consent:new Date().toISOString()}}});if(error)throw error;
+        if(data.session)return enterAccount(data.user);authTab='in';showAuth({t:'Compte créé ! Un mail de confirmation vient de partir à '+e+'. Clique sur le lien qu’il contient (regarde aussi dans les spams), puis connecte-toi.',ok:true})}
+      else{const {data,error}=await SB.auth.signInWithPassword({email:e,password:pw});if(error)throw error;await enterAccount(data.user)}}
+    catch(x){setM(errFr(x));$('aGo').disabled=false}};
+}
+function showRecovery(){
+  document.body.classList.add('gate');view='vAuth';showView('vAuth');
+  $('vAuth').innerHTML=`<div class="card"><h2>Nouveau mot de passe</h2><form id="rForm" class="form"><label for="rPw">Choisis un nouveau mot de passe (8 caractères minimum)</label><input id="rPw" type="password" autocomplete="new-password" minlength="8"><p id="rMsg" class="warnt"></p><button class="go" type="submit">Enregistrer</button></form></div>`;
+  $('rForm').onsubmit=async ev=>{ev.preventDefault();const pw=$('rPw').value;if(pw.length<8){$('rMsg').textContent='8 caractères minimum.';return}
+    const {data,error}=await SB.auth.updateUser({password:pw});if(error){$('rMsg').textContent=errFr(error);return}await enterAccount(data.user)}}
+
+/* ----- nouveau profil ----- */
+function legacyData(){try{const s=JSON.parse(lsGet('famille-tapis')||'null');if(!s)return null;const ids=Object.keys(ORIG).filter(id=>{if(!s[id]||!((s[id].log||[]).length||(s[id].tests||[]).length))return false;const row=MODE==='compte'&&ROWS.find(r=>r.config&&r.config.legacy===id);return !(row&&S[row.id]&&(S[row.id].log||[]).length>=(s[id].log||[]).length)});return ids.length?{s,ids}:null}catch(e){return null}}
+function importCard(){const L=legacyData();if(!L||MODE!=='compte')return'';
+  return`<div class="card cur"><h3>Séances trouvées sur cet appareil</h3><p>${L.ids.map(id=>`<b>${esc(ORIG[id].name)}</b> : ${L.s[id].log.length} séance${L.s[id].log.length>1?'s':''}`).join(' · ')}</p>
+  <p class="mute">Elles datent d’avant ton compte. Importe-les pour les retrouver partout. Si un profil du même nom a déjà été importé depuis un autre téléphone, on garde l’historique le plus complet.</p><button class="go" id="bImpL">Importer ces séances dans mon compte</button><p id="impMsg" class="mute"></p></div>`}
+async function importLegacy(){const L=legacyData();if(!L)return;$('bImpL').disabled=true;$('impMsg').textContent='Import en cours…';
+  try{for(const id of L.ids){const st={...blank(),...L.s[id],updated:Date.now()},row=ROWS.find(r=>r.config&&r.config.legacy===id);
+      if(row){const cur=S[row.id]||blank();if((st.log||[]).length>(cur.log||[]).length){const {error}=await SB.from('profiles').update({state:st}).eq('id',row.id);if(error)throw error}}
+      else{const {error}=await SB.from('profiles').insert({name:ORIG[id].name,config:{legacy:id,prog:ORIG[id].prog},state:st});if(error)throw error}}
+    lsSet('famille-tapis-importe',new Date().toISOString());await loadRows();applyRows(ROWS);view='vNow';renderAll();say('Séances importées dans ton compte.','ok')}
+  catch(e){$('impMsg').textContent=errFr(e);$('bImpL').disabled=false}}
+function renderNew(){
+  const kidOk=IS_ADMIN;
+  $('vNew').innerHTML=importCard()+`<div class="card"><h2>${IDS.length?'Ajouter un profil':'Créons ton profil'}</h2>
+  <p class="mute">Quelques questions pour construire un programme à ta mesure. Tu pourras ajouter d’autres personnes du foyer ensuite.</p>
+  <form id="nForm" class="form" novalidate>
+   <label for="nName">Prénom ou pseudo</label><input id="nName" maxlength="40" autocomplete="given-name">
+   <div class="two"><div><label for="nYear">Année de naissance</label><input id="nYear" type="number" inputmode="numeric" min="1930" max="${new Date().getFullYear()}" placeholder="1990"></div>
+   <div><label for="nHeight">Taille (cm)</label><input id="nHeight" type="number" inputmode="numeric" min="100" max="230" placeholder="165"></div></div>
+   <label>Sexe</label><div class="chips" data-f="sex"><button type="button" data-v="F">Femme</button><button type="button" data-v="H">Homme</button></div>
+   <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
+   <div id="nKgBox"><div class="two"><div><label for="nKg">Poids actuel (kg)</label><input id="nKg" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div>
+   <div><label for="nGoal">Poids visé (kg, facultatif)</label><input id="nGoal" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div></div>
+   <p class="note">Le poids sert à estimer les calories. <b>Cette appli ne remplace pas un avis médical</b> : avant de viser une perte de poids, parles-en à ton médecin. Une perte saine, c’est <b>0,5 kg par semaine au maximum</b>. <span id="nGoalTxt"></span></p></div>
+   <label>Séances par semaine</label><div class="chips" data-f="perWeek"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div>
+   <label>Durée d’une séance</label><div class="chips" data-f="minutes"><button type="button" data-v="20">20 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="45">45 min</button></div>
+   <label>Ton niveau aujourd’hui</label><div class="chips col" data-f="level">${Object.entries(LEVELS).map(([k,v])=>`<button type="button" data-v="${k}">${v}</button>`).join('')}</div>
+   <div id="nT5Box" hidden><label for="nT5">Ton temps sur 5 km (minutes)</label><input id="nT5" type="number" inputmode="decimal" step="0.5" min="15" max="70" placeholder="32"></div>
+   <label>Points sensibles</label><div class="chips multi" data-f="care"><button type="button" data-v="genoux">Genoux</button><button type="button" data-v="dos">Dos</button><button type="button" data-v="chevilles">Chevilles</button></div>
+   <p class="note" id="nCareTxt" hidden>Va doucement et arrête-toi à la moindre douleur (bouton « J’ai mal »). Privilégie la marche en pente aux accélérations, et demande conseil à un professionnel de santé si la gêne revient.</p>
+   <p id="nMsg" class="warnt"></p>
+   <button class="go" type="submit" id="nGo">Créer le profil</button>${IDS.length?'<button type="button" id="nCancel" style="margin-top:8px;width:100%">Annuler</button>':''}
+  </form></div>`;
+  if($('bImpL'))$('bImpL').onclick=importLegacy;if($('nCancel'))$('nCancel').onclick=()=>{view='vNow';renderAll()};
+  const f={sex:'',prog:'',perWeek:'2',minutes:'30',level:'',care:[]};
+  const draw=()=>{for(const g of document.querySelectorAll('#nForm .chips')){const k=g.dataset.f;for(const b of g.children)b.setAttribute('aria-pressed',String(k==='care'?f.care.includes(b.dataset.v):f[k]===b.dataset.v))}
+    $('nKgBox').hidden=f.prog==='enfant';$('nT5Box').hidden=f.level!=='chrono';$('nCareTxt').hidden=!f.care.length;
+    const kg=+$('nKg').value,g=+$('nGoal').value;let t='';
+    if(kg&&g&&g<kg){const w=Math.ceil((kg-g)/.5),d=new Date();d.setDate(d.getDate()+w*7);t=`À ce rythme, ${fr(r1(kg-g))} kg demandent au moins ${w} semaines : objectif réaliste vers ${d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}.`}
+    const h=+$('nHeight').value;if(g&&h){const bmi=g/((h/100)**2);if(bmi<18.5)t+=' Ce poids visé est en dessous des repères de santé pour ta taille : choisis-en un plus élevé et parles-en à ton médecin.'}
+    $('nGoalTxt').textContent=t};
+  for(const g of document.querySelectorAll('#nForm .chips'))g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=g.dataset.f;
+    if(k==='care'){const i=f.care.indexOf(b.dataset.v);i<0?f.care.push(b.dataset.v):f.care.splice(i,1)}else f[k]=b.dataset.v;draw()};
+  for(const id of['nKg','nGoal','nHeight'])$(id).oninput=draw;draw();
+  $('nForm').onsubmit=async ev=>{ev.preventDefault();const msg=t=>{$('nMsg').textContent=t};
+    const name=$('nName').value.trim(),year=+$('nYear').value,h=+$('nHeight').value,kg=+$('nKg').value,goal=+$('nGoal').value||0,t5=+$('nT5').value||0;
+    if(!name)return msg('Indique un prénom ou un pseudo.');if(!(year>1925&&year<=new Date().getFullYear()))return msg('Année de naissance invalide.');
+    if(!f.sex)return msg('Choisis le sexe (il sert à estimer les calories et les catégories de course).');if(!f.prog)return msg('Choisis un objectif.');
+    const age=ageOf(year);
+    if(f.prog==='enfant'){if(age>=18)return msg('Le programme enfant est réservé aux moins de 18 ans.')}
+    else{if(age<18)return msg('Cette appli est réservée aux adultes (18 ans et plus).');if(!(kg>=30&&kg<=250))return msg('Indique ton poids actuel (il sert aux calories).');
+      if(goal&&goal>=kg)return msg('Le poids visé doit être inférieur au poids actuel, ou laisse la case vide.');if(goal&&h&&goal/((h/100)**2)<18.5)return msg('Ce poids visé est trop bas pour ta taille : choisis-en un plus élevé.')}
+    if(!(h>=100&&h<=230))return msg('Indique ta taille en centimètres.');if(!f.level)return msg('Choisis ton niveau actuel.');if(f.level==='chrono'&&!(t5>=15&&t5<=70))return msg('Indique ton temps sur 5 km, en minutes.');
+    const config={prog:f.prog,sex:f.sex,year,height:h,perWeek:+f.perWeek,minutes:+f.minutes,level:f.level,care:f.care,...(f.prog!=='enfant'?{kg,goalKg:goal||null}:{}),...(f.level==='chrono'?{t5}:{})};
+    $('nGo').disabled=true;msg('');
+    try{const {data,error}=await SB.from('profiles').insert({name,config,state:{...blank(),updated:Date.now()}}).select().single();if(error)throw error;
+      await loadRows();applyRows(ROWS);who=data.id;lsSet('tapis-compte-profil',who);view='vNow';renderAll();say(`Profil « ${name} » créé. Première séance : le test, pour régler tes allures.`,'ok')}
+    catch(e){msg(errFr(e));$('nGo').disabled=false}};
+}
+
+/* ----- réglages du compte ----- */
+function accountCard(){
+  if(MODE!=='compte')return`<div class="card cur"><h2>Créer un compte</h2><p class="mute">Avec un compte, tes séances sont sauvegardées en ligne et tu les retrouves sur tous tes appareils. Celles de cet appareil pourront y être importées.</p><button class="go" id="bToAcct">Créer un compte ou se connecter</button></div>`;
+  return importCard()+`<div class="card"><h2>Mon compte</h2><p>${esc(USER.email||'')}</p>
+   <h3>Profils</h3><ul class="plist">${IDS.map(id=>`<li><b>${esc(PEOPLE[id].name)}</b> <span class="mute">${esc(PEOPLE[id].sub||'')}</span> <button class="lnk" data-del="${id}">Supprimer</button></li>`).join('')}</ul>
+   <button id="bAddP">Ajouter un profil</button>
+   <div class="inl" style="margin-top:12px"><button id="bOut">Se déconnecter</button>${IS_ADMIN?'<a class="btn" href="admin.html">Back office</a>':''}<a class="btn" href="donnees.html">Mes données</a></div>
+   <p id="acMsg" class="warnt"></p>
+   <details style="margin-top:10px"><summary>Supprimer mon compte</summary><p class="mute">Efface définitivement ton compte, tous tes profils, séances et pesées. Impossible à annuler.</p><button id="bDelAcct" class="danger">Supprimer définitivement mon compte</button></details></div>
+  <div class="card"><h3>Mon tapis fonctionne-t-il ?</h3><p class="mute">Aide-nous à savoir quels tapis marchent avec l’appli.</p>
+   <form id="tForm" class="form"><div class="two"><div><label for="tBrand">Marque</label><input id="tBrand" maxlength="40"></div><div><label for="tModel">Modèle</label><input id="tModel" maxlength="60"></div></div>
+   <label class="chk"><input type="checkbox" id="tC"> <span>Le tapis se connecte</span></label><label class="chk"><input type="checkbox" id="tV"> <span>L’appli change la vitesse toute seule</span></label><label class="chk"><input type="checkbox" id="tI"> <span>L’appli change la pente toute seule</span></label>
+   <label for="tCom">Remarque</label><input id="tCom" maxlength="300"><button type="submit">Envoyer le rapport</button><p id="tMsg" class="mute"></p></form></div>`}
+function bindAccount(){
+  if($('bToAcct'))$('bToAcct').onclick=()=>{lsSet('tapis-mode',null);authTab='up';showAuth()};
+  if(MODE!=='compte')return;
+  if($('bImpL'))$('bImpL').onclick=importLegacy;
+  $('bAddP').onclick=()=>{view='vNew';renderAll()};
+  $('bOut').onclick=async()=>{await SB.auth.signOut();location.reload()};
+  for(const b of document.querySelectorAll('[data-del]'))b.onclick=async()=>{const id=b.dataset.del;
+    if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression de '+PEOPLE[id].name+' ?';return}
+    const {error}=await SB.from('profiles').delete().eq('id',id);if(error){$('acMsg').textContent=errFr(error);return}await loadRows();applyRows(ROWS);renderAll()};
+  $('bDelAcct').onclick=async()=>{const b=$('bDelAcct');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Je confirme : tout effacer';return}
+    const {error}=await SB.rpc('delete_my_account');if(error){$('acMsg').textContent=errFr(error);return}
+    lsSet(cacheKey(),null);lsSet(cacheKey()+'-rows',null);await SB.auth.signOut();location.reload()};
+  $('tForm').onsubmit=async ev=>{ev.preventDefault();const row={brand:$('tBrand').value.trim()||null,model:$('tModel').value.trim()||null,connects:$('tC').checked,speed_control:$('tV').checked,incline_control:$('tI').checked,comment:$('tCom').value.trim()||null};
+    if(!row.brand&&!row.model){$('tMsg').textContent='Indique au moins la marque ou le modèle.';return}
+    const {error}=await SB.from('treadmill_reports').insert(row);$('tMsg').textContent=error?errFr(error):'Merci, rapport envoyé !';if(!error)$('tForm').reset()};
+}
+
+async function boot(){
+  keepAwake();
+  if(window.supabase&&supabase.createClient){
+    SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(showRecovery,0)});
+    try{const {data}=await SB.auth.getSession();if(data&&data.session){if(/type=recovery/.test(location.hash))return showRecovery();return enterAccount(data.session.user)}}catch(e){}
+  }
+  if(lsGet('tapis-mode')==='local'){renderAll();pull();return}
+  showAuth(SB?null:{t:'Pas de connexion internet : tu peux continuer sans compte.'});
+}
+
+window.__fam={S:()=>S,build,paces,current,SEQ,PEOPLE,IDS,estDur,rankTxt,mode:()=>MODE};
+boot();
 }
 </script>
 </body>
