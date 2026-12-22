@@ -92,6 +92,9 @@ body.gate .who,body.gate .tabs{display:none}
 .danger{background:var(--stop)!important}
 .plist{list-style:none;padding:0;margin:6px 0 10px}.plist li{padding:6px 0;border-bottom:1px solid var(--line)}
 .who .addp{border-style:dashed}
+.alcb{width:100%;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:var(--bg);color:var(--ink);border:2px solid var(--line);min-height:62px;line-height:1.25;margin-top:6px}.alcb span{font-weight:400;font-size:14px;color:var(--mute)}
+.tips{margin:6px 0 0;padding-left:18px;font-size:15px}.tips li{margin:3px 0}
+.alcv{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}.alcv ul{margin:4px 0 8px;padding-left:18px;font-size:15px}
 
 .vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.vrow button{min-height:40px;padding:0 14px;font-size:14px}.vrow select{min-height:40px;max-width:60%;font:15px Barlow,sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
 </style>
@@ -114,6 +117,7 @@ body.gate .who,body.gate .tabs{display:none}
 <section id="vAuth" hidden></section>
 <section id="vNew" hidden></section>
 <section id="vNow"></section>
+<section id="vAlc" hidden></section>
 
 <style>
 .plan{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px}
@@ -467,6 +471,31 @@ function build(id,idx,maint){
     if(Math.abs(f-1)>.08){for(const x of steps)if(!x.dist)x.d=Math.max(10,Math.round(x.d*f/5)*5);desc=[...desc,`Durées ajustées pour tenir en ${P.minutes} min environ`]}}
   return{id,idx,maint,title,why,steps,desc,isTest:!!def.test};
 }
+/* ================= séances à la carte (hors programme) ================= */
+const ALC={fete:{t:'Lendemain de fête',sub:'Remise en route en douceur',
+  why:'Relancer la circulation et se sentir mieux, sans forcer. Pas besoin de « compenser » : on se remet simplement en route.',
+  tips:['Bois un grand verre d’eau avant, et garde ta bouteille à portée de main.','Attends 2 à 3 heures après un gros repas.','Si tu ne te sens pas encore « net » après avoir bu la veille : pas de tapis aujourd’hui, le risque de chute est réel. Une marche dehors fera aussi bien.','Mal de tête fort, nausées, vertiges ou nuit très courte : préfère te reposer.','Arrête-toi tout de suite en cas de palpitations ou de malaise (bouton « J’ai mal »).'],
+  end:'Bien joué, tu t’es remis(e) en route. Continue de boire de l’eau, et mange normalement au prochain repas : pas besoin de compenser.',
+  variants:[35,25],
+  b:(p,P,min)=>{const n=min>=35?3:2,walker=P.cfg&&P.cfg.level==='marche',W=P.walk;
+    const easy=(nm,d,h)=>walker?st(nm.replace(/Footing( très facile| tranquille)?/,'Marche rapide'),d,W+.3,'walk',1,'Grandes enjambées, respiration calme.'):st(nm,d,p.ef-.6,'run',1,h);
+    const steps=[st('Marche tranquille',150,W-1,'walk',1,'On réveille le corps doucement.'),st('Marche active',150,W-.5,'walk',1,'Le pas s’allonge, les bras accompagnent.'),
+      ...reps(n,i=>[st(`Marche en pente ${i}/${n}`,240,W-.5,'hill',i%2?6:8,'Buste droit, tiens la rampe le moins possible, respire calmement.'),easy(`Footing très facile ${i}/${n}`,120,'Tu dois pouvoir parler sans souffler.')]),
+      walker?st('Marche rapide',min>=35?360:240,W+.3,'walk',1,'Régulier, tranquille.'):st('Footing tranquille',min>=35?360:240,p.ef-.3,'run',1,'Allure conversation : tu dois pouvoir parler.'),
+      st('Pente qui redescend',120,W-.5,'hill',3,'On redescend tranquillement.'),...(min>=35?[st('Marche',120,W-1,'walk',1,'Respire profondément.')]:[]),st('Marche lente',120,W-1.5,'walk',1,'Bien joué. Bois un peu d’eau.')];
+    return{steps,desc:[`${n} × (4 min de marche en pente + 2 min ${walker?'de marche rapide':'de footing très facile'})`,`${min>=35?6:4} min ${walker?'de marche rapide':'de footing tranquille'}, puis retour au calme`]}}}};
+function buildAlc(id,key,min){const P=PEOPLE[id],A=ALC[key],s=S[id],p=paces(id,Math.min(s.idx,SEQ[id].length-1));const {steps,desc}=A.b(p,P,min);
+  for(const x of steps){x.v=r1(clamp(x.v,2,P.cap));x.i=clamp(x.i,0,P.icap)}
+  return{id,idx:-1,alc:key,min,maint:false,title:A.t+(min<A.variants[0]?' (version courte)':''),why:A.why,steps,desc,isTest:false}}
+let alcPick=null;
+function renderAlc(){const P=PEOPLE[who],A=ALC[alcPick];
+  $('vAlc').innerHTML=`<div class="card cur"><span class="pill">Séance à la carte</span><h2 style="margin-top:8px">${esc(A.t)}</h2><p style="margin:0">${esc(A.sub)}</p><p class="why">${esc(A.why)}</p>
+  <h3>Avant de démarrer</h3><ul class="tips">${A.tips.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  ${A.variants.map(m=>{const Y=buildAlc(who,alcPick,m);return`<div class="alcv"><b>${m} min</b><ul>${Y.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><button class="go" data-m="${m}">Démarrer la séance de ${m} min</button></div>`}).join('')}
+  <p class="mute">En dehors du programme : elle ne le fait pas avancer et ne change pas tes allures. Elle apparaît dans ton historique.</p>
+  <button id="alcBack" style="width:100%;margin-top:6px">Retour</button></div>`;
+  for(const b of $('vAlc').querySelectorAll('button[data-m]'))b.onclick=()=>openSafety(buildAlc(who,alcPick,+b.dataset.m));
+  $('alcBack').onclick=()=>{view='vNow';renderAll()}}
 const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
 
 /* ================= règles de repos ================= */
@@ -477,7 +506,7 @@ function restMsg(id){
     if(dayDiff(t,RACE)>0)return'Le programme Tiziana est terminé. Bravo pour ta course !';
     if(dayDiff(RACE,t)<=2)return'Repos complet les 2 jours avant la course. On garde les jambes fraîches !';
   }
-  const ss=S[id].log.filter(l=>l.tm);
+  const ss=S[id].log.filter(l=>l.tm&&!l.alc);
   if(P.kid){/* Enfants : une seule séance de tapis par semaine (lundi → dimanche), ils font déjà beaucoup de sport à côté. */
     const mon=new Date(t);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
     if(ss.some(l=>l.ok&&!l.fun&&dayDiff(new Date(l.date+'T12:00'),mon)>=0)){const nx=new Date(mon);nx.setDate(nx.getDate()+7);
@@ -492,15 +521,15 @@ function restMsg(id){
 /* ================= affichage ================= */
 let view='vNow';
 function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who&&view!=='vNew'}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')+(MODE==='compte'?'<button data-k="__new" class="addp"><b>+ Ajouter</b><span>un profil</span></button>':'')}
-$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew')view='vNow';renderAll()});
+$('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew'||(view==='vAlc'&&PEOPLE[who].kid))view='vNow';renderAll()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
-function showView(v){for(const id of['vAuth','vNew','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
-function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];renderWho();showView(view);({vNew:renderNew,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+function showView(v){for(const id of['vAuth','vNew','vAlc','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];renderWho();showView(view);({vNew:renderNew,vAlc:renderAlc,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
 
 function renderNow(){
   const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
   const R=savedRun();
-  if(R){const RX=build(R.id,R.idx,R.maint);h+=`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
+  if(R){const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.min):build(R.id,R.idx,R.maint);h+=`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
     <button class="go" id="bRes">Reprendre la séance</button><button id="bDrop" style="margin-top:8px;width:100%">Abandonner cette séance</button></div>`}
   if(P.kid)h+=`<p class="mute" style="margin:12px 0 0">« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km · ${dayDiff(RACE,today())>0?`dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}</p>`;
   else h+=`<p class="mute" style="margin:12px 0 0">Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine</p>`;
@@ -514,8 +543,10 @@ function renderNow(){
   <p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p></div>`;
   if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
     if(nx.length)h+=`<div class="card"><h3>Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${i+2}. ${esc(t)} · bloquée</li>`).join('')}</ul></div>`}
+  if(!P.kid)h+=`<div class="card"><h3>Séances à la carte</h3><p class="mute" style="margin:0 0 8px">En dehors du programme, quand tu veux.</p>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${esc(A.sub)} · ${A.variants.join(' ou ')} min</span></button>`).join('')}</div>`;
   $('vNow').innerHTML=h;
   $('bGo').onclick=()=>openSafety(X);
+  for(const b of $('vNow').querySelectorAll('[data-alc]'))b.onclick=()=>{alcPick=b.dataset.alc;view='vAlc';renderAll();scrollTo(0,0)};
   if(R){$('bRes').onclick=()=>resumeRun(R);$('bDrop').onclick=()=>{clearRun();renderNow()}}
 }
 
@@ -604,7 +635,7 @@ let ans={},pend=null;
 const qs=()=>PEOPLE[who].kid?[['adult','Un adulte est présent ?'],['key','Clé de sécurité attachée ?'],['ok','Tu te sens en forme ? (pas malade, pas très fatigué)']]
   :[['key','Clé de sécurité attachée ?'],['ok','En forme ? (pas malade, pas de douleur au dos ni aux articulations)']];
 function openSafety(X){
-  const rm=restMsg(who);if(rm){say(rm,'err');return}
+  if(!X.alc){const rm=restMsg(who);if(rm){say(rm,'err');return}}
   pend=X;ans={};$('sfTitle').textContent=`${PEOPLE[who].name} · ${X.title}`;
   $('sfSub').textContent=`≈ ${Math.round(estDur(X)/60)} min. ${cp?'Le tapis suivra la séance tout seul.':'Tapis non connecté : règle la vitesse affichée à la main.'}`;
   renderQ();view='vSafety';showView('vSafety');scrollTo(0,0);
@@ -657,11 +688,11 @@ function initVoiceUi(){const b=document.getElementById('bVoice'),sel=document.ge
 let warnIdx=-1,said5=false,distMark=0;
 const RUN_KEY='famille-seance-en-cours';let lastSave=0;
 function saveRun(){if(!X||!started||ending)return;lastSave=Date.now();
-  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
+  try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,alc:X.alc||null,min:X.min||0,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
 function clearRun(){try{localStorage.removeItem(RUN_KEY)}catch(e){}}
 function savedRun(){try{const r=JSON.parse(localStorage.getItem(RUN_KEY));if(r&&PEOPLE[r.id]&&r.day===dkey(today())&&Date.now()-r.at<6*3600e3&&r.steps&&r.steps[r.step])return r}catch(e){}clearRun();return null}
 function resumeRun(r){
-  const Y=build(r.id,r.idx,r.maint);Y.steps=r.steps;loadSession(Y);
+  const Y=r.alc&&ALC[r.alc]?buildAlc(r.id,r.alc,r.min):build(r.id,r.idx,r.maint);Y.steps=r.steps;loadSession(Y);
   started=true;idx=r.step;dist=r.dist;tDist=r.tDist;runT=r.runT;kcal=r.kcal||0;malus=r.malus||0;X.hard=r.hard;X.result=r.result;
   const now=performance.now();stepT0=now-r.el*1000;pausedAt=now;running=false;lastTick=now;
   renderStep();const st=X.steps[idx];
@@ -738,19 +769,20 @@ $('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.
 let lastRec=null,lastTest=null,lastBadges=[];
 function finish(ok,reason){
   if(ending)return;ending=true;running=false;clearInterval(timer);rampTok++;clearRun();
-  if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak('Séance terminée, bravo ! N’oublie pas de noter ton ressenti.',true)}
+  if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak(X.alc?'Séance terminée, bien joué ! Pense à boire de l’eau.':'Séance terminée, bravo ! N’oublie pas de noter ton ressenti.',true)}
   const s=S[X.id],P=PEOPLE[X.id];
   lastRec={date:dkey(today()),idx:X.idx,title:X.title,ok,reason,km:Math.round(dist)/1000,min:Math.round(runT/6)/10,hard:!!X.hard,tm:started,feel:null};
+  if(X.alc){lastRec.alc=X.alc;lastRec.idx=-1}
   if(P.kcal&&getKg()&&kcal>0)lastRec.kcal=Math.round(kcal);
   s.log.push(lastRec);lastTest=null;
   if(X.isTest&&X.result){lastTest={date:lastRec.date,idx:X.idx,t:X.result.t,v:X.result.v};s.tests.push(lastTest);lastRec.test=mmss(X.result.t)}
-  /* Déblocage : uniquement si la séance est allée jusqu'au bout. */
-  if(ok){
+  /* Déblocage : uniquement si la séance est allée jusqu'au bout (jamais pour une séance à la carte). */
+  if(ok&&!X.alc){
     if(X.maint)s.keep++;
     else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){s.idx=0;s.cycle++;X.wrapped=true}}
   }
   lastBadges=checkBadges(X.id,lastRec,lastTest);touch(X.id);
-  if(reason==='douleur')push(X.id,lastRec);
+  if(reason==='douleur'||X.alc)push(X.id,lastRec);
   showEnd(reason);
 }
 function endPlayer(){$('bleP').hidden=true;if(!started)clearRun();document.body.classList.remove('playing');document.documentElement.classList.remove('playing');X=null;view='vNow';renderAll()}
@@ -764,13 +796,17 @@ function showEnd(reason){
     h=`<h2>On se repose</h2><p style="font-size:20px">${P.kid?'On arrête là. Va le dire à un adulte et parlez-en ensemble. On reprendra seulement quand tu n’auras plus mal.':'On arrête là. Repos, et si la douleur persiste, demande l’avis d’un professionnel de santé avant de reprendre.'}</p><p class="mute">La séance reste à faire : elle t’attendra.</p><button class="go" id="bBack">Retour</button>`;
     $('endC').innerHTML=h;$('bBack').onclick=endPlayer;return;
   }
+  if(X.alc){
+    h=`<h2>${lastRec.ok?'Séance terminée !':'Séance arrêtée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p><p style="font-size:18px">${esc(ALC[X.alc].end)}</p><p class="mute">Séance à la carte : ton programme reste où il en était.</p><button class="go" id="bBack">Retour</button>`;
+    $('endC').innerHTML=h;$('bBack').onclick=endPlayer;return;
+  }
   if(lastTest){
     const prev=s.tests.slice(0,-1).map(t=>t.t),pb=prev.length?Math.min(...prev):null;
-    h+=`<h2>Test terminé, bravo ${P.name} !</h2><div class="big num">${mmss(lastTest.t)}</div><p style="margin:0">${kmh(lastTest.v)} km/h de moyenne sur ${fr(P.testDist/1000)} km.${pb?(lastTest.t<pb?` Record battu de ${Math.round(pb-lastTest.t)} s !`:` Ton record reste ${mmss(pb)}.`):''}</p>`;
+    h+=`<h2>Test terminé, bravo ${esc(P.name)} !</h2><div class="big num">${mmss(lastTest.t)}</div><p style="margin:0">${kmh(lastTest.v)} km/h de moyenne sur ${fr(P.testDist/1000)} km.${pb?(lastTest.t<pb?` Record battu de ${Math.round(pb-lastTest.t)} s !`:` Ton record reste ${mmss(pb)}.`):''}</p>`;
     if(P.kid)h+=`<p style="font-weight:600">${esc(rankTxt(X.id,lastTest.t))}</p>`;
     if(PEOPLE[X.id].prog==='10k')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
     h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
-  }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${P.name} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
+  }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${esc(P.name)} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
   h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
   if(lastBadges.length)h+=`<ul class="newb">${lastBadges.map(b=>`<li class="badge">${medal('var(--gold)')}<span>Nouveau badge : ${esc(b)}</span></li>`).join('')}</ul>`;
