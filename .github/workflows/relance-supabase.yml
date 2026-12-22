@@ -1,0 +1,32 @@
+# Relance de la base Supabase deux fois par semaine (lundi et jeudi),
+# pour que le projet gratuit ne soit jamais mis en pause faute d'activité.
+# Elle lit seulement la table « ping », avec la clé publique du site.
+name: Relance Supabase
+on:
+  schedule:
+    - cron: '17 5 * * 1,4'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  relance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lecture de la table ping
+        env:
+          SUPABASE_URL: https://kfbdypfmczfrvvhxpimi.supabase.co
+          SUPABASE_KEY: sb_publishable_SJaokFXVbnwfvAf6yFZIqw_eUhK5iPx
+        run: |
+          curl -fsS --retry 3 "$SUPABASE_URL/rest/v1/ping?select=id,at" -H "apikey: $SUPABASE_KEY"
+      - uses: actions/checkout@v4
+      - name: Garder la tâche active (GitHub la coupe après 60 jours sans modification du dépôt)
+        run: |
+          last=$(git log -1 --format=%ct); now=$(date +%s)
+          if [ $(( (now - last) / 86400 )) -ge 45 ]; then
+            date -u +%F > supabase/derniere-relance.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add supabase/derniere-relance.txt
+            git commit -m "Relance automatique : dépôt maintenu actif"
+            git push
+          fi
