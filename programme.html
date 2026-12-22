@@ -365,8 +365,8 @@ const ROMAIN_SEQ=[
  {t:'Grande montagne',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
    ...reps(2,i=>[wP(P,10,360),st(`Footing ${i}/2`,300,p.ef,'run',1,'On relance tranquillement.')]),...cA(p,P)],
    desc:['2 × (6 min de marche à 10 % + 5 min de footing)']})},
- {t:'Validation 10 km/h',why:'Courir à l’allure de l’objectif (6:00 /km). Si c’est « facile », l’objectif est en vue.',b:(p,P,cy)=>{const m=cy?20:18;return{steps:[...wA(p,P,false),
-   st(`${m} min à 10 km/h`,m*60,10,'fast',1,'L’allure de l’objectif. Note bien ton ressenti à la fin !'),st('Footing',240,p.ef),...cA(p,P)],desc:[`${m} min à 10 km/h (6:00 /km)`,'Le ressenti à la fin dit où tu en es']}}},
+ {t:'Validation 10 km/h',why:'Courir à l’allure de l’objectif (6:00 /km). Si c’est « facile », l’objectif est en vue.',b:(p,P,cy)=>{const m=cy?20:18,v=P.cfg&&!P.cfg.legacy?r1(Math.min(10,p.a10+.3)):10;return{steps:[...wA(p,P,false),
+   st(`${m} min à ${kmh(v)} km/h`,m*60,v,'fast',1,v>=10?'L’allure de l’objectif. Note bien ton ressenti à la fin !':'Un cran au-dessus de ton allure 10 km : tu te rapproches de l’objectif.'),st('Footing',240,p.ef),...cA(p,P)],desc:[`${m} min à ${kmh(v)} km/h (${pace(v)})`,'Le ressenti à la fin dit où tu en es']}}},
  {t:'Footing tranquille',why:BG+' Séance facile avant le test.',b:(p,P)=>({steps:[...wA(p,P,false),
    st('Footing',1200,p.ef-.2,'run',1,'Facile : on garde des jambes pour le test.'),wP(P,6,240,'Marche en pente tranquille.'),...cA(p,P)],
    desc:[`20 min de footing à ${kmh(p.ef-.2)} km/h`,'4 min de marche à 6 %']})}
@@ -417,6 +417,42 @@ const BARB_SEQ=[
    ...reps(6,i=>[st(`Montée ${i}/6`,180,P.walk,'hill',9),st(`Raidillon ${i}/6`,60,P.walk-.5,'hill',10,'Le plus raide !')]),st('Descente douce',240,P.walk,'walk',2)],
    desc:['6 × (3 min à 9 % + 1 min à 10 %)','Uniquement de la marche']})}
 ];
+/* --- Courir 5 km en 30 min : 16 séances de 30 à 35 min, 2 par semaine (≈ 2 mois), puis test et nouvelles allures --- */
+const E5='Endurance : la base qui rend le 5 km facile. Tu dois pouvoir parler en courant.';
+const FIVEK_SEQ=[
+ {t:'Test 2 km',test:true,why:'Mesurer ton niveau : toutes tes allures en découlent, et ton 5 km prévu s’affiche à la fin.'},
+ {t:'Endurance et lignes droites',why:E5,b:(p,P)=>({steps:[...wA(p,P,false),st('Endurance',1200,p.ef,'run',1,'Tranquille, en aisance.'),
+   ...reps(4,i=>st(`Ligne droite ${i}/4`,20,p.fast,'fast',1,'Relâché, pas un sprint.'),()=>st('Footing',40,p.ef)),st('Footing',40,p.ef),...cA(p,P)],desc:[`20 min à ${kmh(p.ef)} km/h`,'4 lignes droites de 20 s']})},
+ {t:'Fractionné 1/1',why:'Des minutes rapides pour apprendre au corps à courir plus vite que l’allure 5 km.',b:(p,P)=>{const v=r1(p.a5+.8);return{steps:[...wA(p,P),
+   ...reps(8,i=>st(`Rapide ${i}/8`,60,v,'fast',1,'Soutenu, foulée dynamique.'),()=>st('Trot',60,p.ef-1,'run',1,'Récupère en trottinant.')),st('Footing',180,p.ef),...cA(p,P)],desc:[`8 × 1 min à ${kmh(v)} km/h`,'1 min de trot entre chaque']}}},
+ {t:'Footing et marche en côte',why:E5,b:(p,P)=>({steps:[...wA(p,P,false),
+   ...reps(3,i=>[st(`Footing ${i}/3`,300,p.ef,'run',1,'Tu dois pouvoir parler.'),st(`Marche en pente ${i}/3`,120,P.walk-.5,'hill',6,'Grandes enjambées, buste droit.')]),...cA(p,P)],desc:['3 × (5 min de footing + 2 min de marche à 6 %)']})},
+ {t:'VMA courte 30/30',why:'Le 30/30 fait monter ta vitesse maximale : l’allure 5 km devient plus confortable.',b:(p,P,cy)=>{const n=cy?8:6;return{steps:[...wA(p,P),
+   ...reps(2,j=>reps(n,i=>st(`Série ${j} · ${i}/${n}`,30,p.vma,'fast',1,'Vite mais relâché.'),()=>st('Trot',30,p.ef-1.5,'run',1,'Récup en trottinant.')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),
+   st('Footing',240,p.ef),...cA(p,P)],desc:[`2 séries de ${n} × 30 s à ${kmh(p.vma)} km/h`,'30 s de trot entre chaque, 2 min entre les séries']}}},
+ {t:'Allure 5 km',why:'Courir à l’allure de ton objectif, par petits blocs : le corps l’apprend.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(4,i=>st(`Allure 5 km ${i}/4`,180,p.a5,'fast',1,'Régulier : c’est ton allure de course.'),()=>st('Récup',120,p.ef-1)),st('Footing',120,p.ef),...cA(p,P)],desc:[`4 × 3 min à ${kmh(p.a5)} km/h (${pace(p.a5)})`,'2 min de récup']})},
+ {t:'Endurance 25 min',why:E5,b:(p,P)=>({steps:[...wA(p,P,false),st('Endurance',1500,p.ef,'run',1,'Régulier, en aisance respiratoire.'),...cA(p,P)],desc:[`25 min à ${kmh(p.ef)} km/h (${pace(p.ef)})`]})},
+ {t:'Côtes',why:'De la force dans les jambes sans les chocs : la pente épargne le dos et les genoux.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(8,i=>st(`Côte ${i}/8`,45,p.ef+.5,'hill',6,'Petits pas, regard loin.'),()=>st('Marche',75,P.walk-.5,'walk',1,'Récup en marchant.')),st('Footing',300,p.ef),...cA(p,P)],desc:[`8 × 45 s à 6 % à ${kmh(p.ef+.5)} km/h`,'1 min 15 de marche entre chaque']})},
+ {t:'Test 2 km',test:true,why:'Mesurer tes progrès et recalculer toutes tes allures.'},
+ {t:'Allure 5 km longue',why:'Des blocs plus longs à l’allure objectif : tu tiens de plus en plus longtemps.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(3,i=>st(`Allure 5 km ${i}/3`,300,p.a5,'fast',1,'Régulier, respiration calée.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],desc:[`3 × 5 min à ${kmh(p.a5)} km/h`,'2 min de récup']})},
+ {t:'Pyramide',why:'Varier les durées au-dessus de l’allure 5 km pour repousser la fatigue.',b:(p,P)=>{const v=r1(p.a5+.5);return{steps:[...wA(p,P),
+   ...[1,2,3,2,1].flatMap((m,i,a)=>[st(`${m} min soutenu`,m*60,v,'fast',1,i===2?'Le sommet !':'Soutenu, régulier.'),...(i<a.length-1?[st('Récup',60,p.ef-1)]:[])]),st('Footing',300,p.ef),...cA(p,P)],desc:[`1-2-3-2-1 min à ${kmh(v)} km/h`,'1 min de récup entre chaque']}}},
+ {t:'Endurance progressive',why:'Finir plus vite qu’on a commencé : idéal pour le mental le jour J.',b:(p,P)=>({steps:[...wA(p,P,false),
+   st('Palier 1',600,p.ef,'run',1,'Tranquille.'),st('Palier 2',480,p.ef+.5,'run',1,'Un cran au-dessus.'),st('Palier 3',300,p.a5,'fast',1,'Allure 5 km : tu finis fort.'),...cA(p,P)],desc:[`10 min à ${kmh(p.ef)}, 8 min à ${kmh(p.ef+.5)}, 5 min à ${kmh(p.a5)} km/h`]})},
+ {t:'VMA longue',why:'Des efforts plus longs à haute vitesse : le moteur grandit encore.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(5,i=>st(`2 min rapide ${i}/5`,120,p.vmaL,'fast',1,'Fort, mais tu dois finir les 5.'),()=>st('Récup',90,p.ef-1.5)),st('Footing',240,p.ef),...cA(p,P)],desc:[`5 × 2 min à ${kmh(p.vmaL)} km/h`,'1 min 30 de récup']})},
+ {t:'Allure 5 km, gros blocs',why:'Deux gros blocs à l’allure objectif : la séance clé avant de valider.',b:(p,P)=>({steps:[...wA(p,P),
+   ...reps(2,i=>st(`Allure 5 km ${i}/2`,480,p.a5,'fast',1,'Contrôlé, souffle régulier.'),()=>st('Récup',120,p.ef-1)),...cA(p,P,60)],desc:[`2 × 8 min à ${kmh(p.a5)} km/h`,'2 min de récup']})},
+ {t:'Footing tranquille',why:E5+' Séance facile avant la validation.',b:(p,P)=>({steps:[...wA(p,P,false),st('Footing',1200,p.ef-.2,'run',1,'Facile : on garde des jambes.'),...cA(p,P)],desc:[`20 min de footing à ${kmh(p.ef-.2)} km/h`]})},
+ {t:'Validation : cap sur les 10 km/h',why:'Courir à l’allure de l’objectif : 5 km en 30 min, c’est 10 km/h (6:00 /km). Note ton ressenti à la fin !',b:(p,P,cy)=>{const m=cy?20:15,v=r1(Math.min(10,P.cap,p.a5+.3)),obj=v>=10;return{steps:[...wA(p,P,false),
+   st(`${m} min à ${kmh(v)} km/h`,m*60,v,'fast',1,obj?'L’allure de l’objectif. Régulier !':'Un cran au-dessus de ton allure 5 km : tu te rapproches des 10 km/h.'),st('Footing',240,p.ef),...cA(p,P)],desc:[`${m} min à ${kmh(v)} km/h (${pace(v)})`,obj?'C’est l’allure des 5 km en 30 min':'Pas encore 10 km/h : on s’en rapproche à chaque cycle','Le ressenti à la fin dit où tu en es']}}}
+];
+const FIVEK_BASE={name:'',adult:true,prog:'5k',cap:16,icap:10,walk:6,testDist:2000,defV:9,perWeek:2,goal:'Courir 5 km en 30 min',sub:'5 km en 30 min'};
+const pred5=v=>v*Math.pow(.4,.06);
+
 const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
 
 /* ================= état et allures ================= */
@@ -434,6 +470,10 @@ function paces(id,idx){
     let target=vGoal;if(vT>=vGoal)target=vBonus;if(vT>=vBonus)target=vT;
     const f=clamp((idx-sT)/(12-sT),0,1),course=vT+Math.min((target-vT)*f,.2*Math.max(0,idx-sT))+b;
     return{test:vT,course,end:.725*vT+b,rapide:course*1.075,est:!last};
+  }
+  if(P.prog==='5k'){
+    const v=last?last.v:P.defV,vma=v/.92,p5=pred5(v);
+    return{test:v,vma:vma+b,vmaL:.95*vma+b,ef:.7*vma+b,a5:Math.min(10.5,Math.max(p5+.3,p5))+b,fast:vma+b,pred5:p5,est:!last};
   }
   if(P.prog==='10k'){
     const v=last?last.v:P.defV,vma=v/.9,pred10=v*Math.pow(.3,.06),seuil=.85*vma;
@@ -823,6 +863,7 @@ function showEnd(reason){
     const prev=s.tests.slice(0,-1).map(t=>t.t),pb=prev.length?Math.min(...prev):null;
     h+=`<h2>Test terminé, bravo ${esc(P.name)} !</h2><div class="big num">${mmss(lastTest.t)}</div><p style="margin:0">${kmh(lastTest.v)} km/h de moyenne sur ${fr(P.testDist/1000)} km.${pb?(lastTest.t<pb?` Record battu de ${Math.round(pb-lastTest.t)} s !`:` Ton record reste ${mmss(pb)}.`):''}</p>`;
     if(P.kid)h+=`<p style="font-weight:600">${esc(rankTxt(X.id,lastTest.t))}</p>`;
+    if(PEOPLE[X.id].prog==='5k')h+=`<p style="font-weight:600">5 km prévu à ce niveau : ${hms(5/pred5(lastTest.v)*3600)}. Objectif : 30 min.</p>`;
     if(PEOPLE[X.id].prog==='10k')h+=`<p style="font-weight:600">10 km prévu à ce niveau : ${hms(pred10(lastTest.v))}. Objectif : 1 h, facilement.</p>`;
     h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
   }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${esc(P.name)} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
@@ -1006,7 +1047,7 @@ $('bHr').onclick=async()=>{if(!navigator.bluetooth)return noBle();
 /* ================= comptes (Supabase) ================= */
 const SB_URL='https://kfbdypfmczfrvvhxpimi.supabase.co',SB_KEY='sb_publishable_SJaokFXVbnwfvAf6yFZIqw_eUhK5iPx';
 let MODE='local',SB=null,USER=null,IS_ADMIN=false,ROWS=[];
-const ORIG=JSON.parse(JSON.stringify(PEOPLE)),SEQ_BY={'10k':ROMAIN_SEQ,perte:BARB_SEQ,enfant:KID_SEQ};
+const ORIG=JSON.parse(JSON.stringify(PEOPLE)),SEQ_BY={'10k':ROMAIN_SEQ,'5k':FIVEK_SEQ,perte:BARB_SEQ,enfant:KID_SEQ};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const cacheKey=()=>'tapis-compte-'+(USER?USER.id:'');
 const ageOf=y=>new Date().getFullYear()-(+y||0);
@@ -1018,12 +1059,13 @@ function personFromRow(r){
   const c=r.config||{};let base;
   if(c.legacy&&ORIG[c.legacy])base=ORIG[c.legacy];
   else if(c.prog==='enfant')base=ORIG[c.sex==='F'?'nina':'raphael'];
-  else if(c.prog==='10k')base=ORIG.romain;else base=ORIG.barbara;
+  else if(c.prog==='10k')base=ORIG.romain;else if(c.prog==='5k')base=FIVEK_BASE;else base=ORIG.barbara;
   const P={...JSON.parse(JSON.stringify(base)),name:r.name,kcal:!base.kid,kg:+c.kg||0,cfg:c};
   if(!c.legacy){
     P.defV=defVFor(c);P.perWeek=+c.perWeek||P.perWeek;P.minutes=+c.minutes||0;if(c.sex==='F'&&!base.kid)P.walk=5.5;
     if(base.prog==='perte'){P.goal=c.goalKg?`Perte de poids : objectif ${fr(c.goalKg)} kg, en douceur`:'Perte de poids, en douceur';P.sub=c.goalKg?`Objectif ${fr(c.goalKg)} kg`:'Perte de poids'}
     else if(base.prog==='10k'){P.goal='Tenir le 10 km en 1 h, et brûler des calories';P.sub='10 km en 1 h'}
+    else if(base.prog==='5k'){P.goal='Courir 5 km en 30 min';P.sub='5 km en 30 min'}
   }
   return P}
 function applyRows(rows){
@@ -1127,7 +1169,7 @@ function renderNew(){
    <div class="two"><div><label for="nYear">Année de naissance</label><input id="nYear" type="number" inputmode="numeric" min="1930" max="${new Date().getFullYear()}" placeholder="1990"></div>
    <div><label for="nHeight">Taille (cm)</label><input id="nHeight" type="number" inputmode="numeric" min="100" max="230" placeholder="165"></div></div>
    <label>Sexe</label><div class="chips" data-f="sex"><button type="button" data-v="F">Femme</button><button type="button" data-v="H">Homme</button></div>
-   <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
+   <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="5k">Courir 5 km en 30 min</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
    <div id="nKgBox"><div class="two"><div><label for="nKg">Poids actuel (kg)</label><input id="nKg" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div>
    <div><label for="nGoal">Poids visé (kg, facultatif)</label><input id="nGoal" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div></div>
    <p class="note">Le poids sert à estimer les calories. <b>Cette appli ne remplace pas un avis médical</b> : avant de viser une perte de poids, parles-en à ton médecin. Une perte saine, c’est <b>0,5 kg par semaine au maximum</b>. <span id="nGoalTxt"></span></p></div>
