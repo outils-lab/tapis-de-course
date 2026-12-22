@@ -453,6 +453,17 @@ const FIVEK_SEQ=[
 const FIVEK_BASE={name:'',adult:true,prog:'5k',cap:16,icap:10,walk:6,testDist:2000,defV:9,perWeek:2,goal:'Courir 5 km en 30 min',sub:'5 km en 30 min'};
 const pred5=v=>v*Math.pow(.4,.06);
 
+/* --- Reprise après une pause : 12 séances d'environ 30 min, alternance course / marche jusqu'à 25 min de course continue --- */
+const RW=[[1,2,8],[1,1.5,9],[2,2,6],[2,1.5,7],[3,2,5],[4,2,4],[5,2,3],[6,2,3],[8,2,2],[10,2,2],[15,2,1],[25,0,1]];
+const REPRISE_SEQ=RW.map(([r,w,n],i)=>({t:i===11?'25 min sans s’arrêter':`${fr(r)} min de course, ${fr(w)} min de marche`,
+  why:i===0?'On repart en douceur : les articulations et les tendons reprennent moins vite que le souffle. Courir très lentement, c’est normal et c’est voulu.':i===11?'Le grand jour : 25 minutes de course continue. Tu peux ensuite passer au programme « Courir 5 km en 30 min ».':'Chaque séance allonge un peu la course : le corps s’habitue sans se blesser.',
+  b:(p,P)=>{const W=P.walk,steps=[st('Marche',120,W-.8,'walk',1,'On se met en route.'),st('Marche active',120,W,'walk',1,'Le pas s’allonge.'),
+    ...reps(n,j=>st(n>1?`Course ${j}/${n}`:'Course',r*60,p.ef,'run',1,'Tout doux : tu dois pouvoir parler.'),w?()=>st('Marche',w*60,W,'walk',1,'Marche active, récupère.'):null),
+    ...(i===6?[st('Marche',120,W,'walk',1,'Récupère.'),st('Course',180,p.ef,'run',1,'Encore un peu !')]:[]),...(i===8?[st('Marche',120,W,'walk',1,'Récupère.'),st('Course',240,p.ef,'run',1,'Tu y es presque.')]:[]),...(i===10?[st('Marche',120,W,'walk',1,'Récupère.'),st('Course',480,p.ef,'run',1,'Régulier, tranquille.')]:[]),
+    st('Marche lente',180,W-1,'walk',1,'Bien joué ! Étire-toi après.')];
+    return{steps,desc:[(n>1?`${n} × (${fr(r)} min de course + ${fr(w)} min de marche)`:`${r} min de course continue`)+(i===10?', 2 min de marche, puis 8 min de course':'')+(i===6?', puis 2 min de marche et 3 min de course':'')+(i===8?', puis 2 min de marche et 4 min de course':''),`Course à ${kmh(p.ef)} km/h, marche à ${kmh(W)} km/h`]}}}));
+const REPRISE_BASE={name:'',adult:true,prog:'reprise',cap:14,icap:8,walk:6,testDist:2000,defV:8,perWeek:2,goal:'Reprendre en douceur : 25 min de course sans s’arrêter',sub:'Reprise en douceur'};
+
 const SEQ={romain:ROMAIN_SEQ,barbara:BARB_SEQ,raphael:KID_SEQ,nina:KID_SEQ};
 
 /* ================= état et allures ================= */
@@ -471,6 +482,7 @@ function paces(id,idx){
     const f=clamp((idx-sT)/(12-sT),0,1),course=vT+Math.min((target-vT)*f,.2*Math.max(0,idx-sT))+b;
     return{test:vT,course,end:.725*vT+b,rapide:course*1.075,est:!last};
   }
+  if(P.prog==='reprise'){const v=last?last.v:P.defV;return{test:v,ef:Math.max(.8*v,P.walk+.7)+b,fast:.95*v+b,rapide:.95*v+b,est:!last}}
   if(P.prog==='5k'){
     const v=last?last.v:P.defV,vma=v/.92,p5=pred5(v);
     return{test:v,vma:vma+b,vmaL:.95*vma+b,ef:.7*vma+b,a5:Math.min(10.5,Math.max(p5+.3,p5))+b,fast:vma+b,pred5:p5,est:!last};
@@ -838,7 +850,7 @@ function finish(ok,reason){
   /* Déblocage : uniquement si la séance est allée jusqu'au bout (jamais pour une séance à la carte). */
   if(ok&&!X.alc){
     if(X.maint)s.keep++;
-    else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){s.idx=0;s.cycle++;X.wrapped=true}}
+    else{s.idx=X.idx+1;if(!P.kid&&s.idx>=SEQ[X.id].length){if(P.prog==='reprise'){s.idx=SEQ[X.id].length-3;X.repriseDone=true}else{s.idx=0;s.cycle++;X.wrapped=true}}}
   }
   lastBadges=checkBadges(X.id,lastRec,lastTest);touch(X.id);
   if(reason==='douleur'||X.alc)push(X.id,lastRec);
@@ -868,6 +880,7 @@ function showEnd(reason){
     h+='<p class="mute">Les allures des prochaines séances sont recalculées avec ce temps.</p>';
   }else h+=`<h2>${lastRec.ok?`Séance terminée, bravo ${esc(P.name)} !`:'Séance non terminée'}</h2><p style="margin:0">${fr(lastRec.km.toFixed(2))} km en ${mmss(runT)}.</p>`;
   if(lastRec.kcal)h+=`<p style="margin:4px 0 0;font-weight:600">Environ ${lastRec.kcal} kcal dépensées.</p>`;
+  if(X.repriseDone)h+=`<p style="font-weight:600">Bravo, ta reprise est réussie ! Pour aller plus loin, ajoute un profil « Courir 5 km en 30 min » ou « Perdre du poids » (Réglages › Ajouter un profil). En attendant, tu peux continuer les dernières séances de reprise.</p>`;
   h+=lastRec.ok?`<p class="done">${P.kid&&s.idx>=15?'Programme terminé !':'Séance suivante débloquée : '+esc(SEQ[X.id][s.idx]?SEQ[X.id][s.idx].t:'')}</p>`:'<p class="mute">La séance n’est pas allée jusqu’au bout : elle reste à faire, la suivante est encore bloquée.</p>';
   if(lastBadges.length)h+=`<ul class="newb">${lastBadges.map(b=>`<li class="badge">${medal('var(--gold)')}<span>Nouveau badge : ${esc(b)}</span></li>`).join('')}</ul>`;
   h+=`<h3 style="margin-top:16px">Comment c’était ?</h3><div class="feel" id="feel">${FEEL.map(([l,c,m],i)=>`<button data-f="${i+1}">${face(c,m)}${l}</button>`).join('')}</div><p class="mute" style="margin:6px 0 0">${lastTest?'Après un test, la note ne change pas les allures : le chrono s’en charge.':`2 « Trop facile », ou 1 « Trop facile » + 2 « Facile », ou 3 « Facile » d’affilée : les allures montent. ${PEOPLE[X.id].kid?'« Trop dur » : on refait cette séance un peu moins vite.':'« Trop dur » : on refait cette séance ; 2 fois de suite, les allures baissent de 0,2 km/h.'}`}</p><p id="fMsg"></p><button class="go" id="bBack" disabled>Retour</button>`;
@@ -1047,7 +1060,7 @@ $('bHr').onclick=async()=>{if(!navigator.bluetooth)return noBle();
 /* ================= comptes (Supabase) ================= */
 const SB_URL='https://kfbdypfmczfrvvhxpimi.supabase.co',SB_KEY='sb_publishable_SJaokFXVbnwfvAf6yFZIqw_eUhK5iPx';
 let MODE='local',SB=null,USER=null,IS_ADMIN=false,ROWS=[];
-const ORIG=JSON.parse(JSON.stringify(PEOPLE)),SEQ_BY={'10k':ROMAIN_SEQ,'5k':FIVEK_SEQ,perte:BARB_SEQ,enfant:KID_SEQ};
+const ORIG=JSON.parse(JSON.stringify(PEOPLE)),SEQ_BY={'10k':ROMAIN_SEQ,'5k':FIVEK_SEQ,reprise:REPRISE_SEQ,perte:BARB_SEQ,enfant:KID_SEQ};
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const cacheKey=()=>'tapis-compte-'+(USER?USER.id:'');
 const ageOf=y=>new Date().getFullYear()-(+y||0);
@@ -1059,13 +1072,14 @@ function personFromRow(r){
   const c=r.config||{};let base;
   if(c.legacy&&ORIG[c.legacy])base=ORIG[c.legacy];
   else if(c.prog==='enfant')base=ORIG[c.sex==='F'?'nina':'raphael'];
-  else if(c.prog==='10k')base=ORIG.romain;else if(c.prog==='5k')base=FIVEK_BASE;else base=ORIG.barbara;
+  else if(c.prog==='10k')base=ORIG.romain;else if(c.prog==='5k')base=FIVEK_BASE;else if(c.prog==='reprise')base=REPRISE_BASE;else base=ORIG.barbara;
   const P={...JSON.parse(JSON.stringify(base)),name:r.name,kcal:!base.kid,kg:+c.kg||0,cfg:c};
   if(!c.legacy){
     P.defV=defVFor(c);P.perWeek=+c.perWeek||P.perWeek;P.minutes=+c.minutes||0;if(c.sex==='F'&&!base.kid)P.walk=5.5;
     if(base.prog==='perte'){P.goal=c.goalKg?`Perte de poids : objectif ${fr(c.goalKg)} kg, en douceur`:'Perte de poids, en douceur';P.sub=c.goalKg?`Objectif ${fr(c.goalKg)} kg`:'Perte de poids'}
     else if(base.prog==='10k'){P.goal='Tenir le 10 km en 1 h, et brûler des calories';P.sub='10 km en 1 h'}
     else if(base.prog==='5k'){P.goal='Courir 5 km en 30 min';P.sub='5 km en 30 min'}
+    else if(base.prog==='reprise'){P.goal=REPRISE_BASE.goal;P.sub=REPRISE_BASE.sub}
   }
   return P}
 function applyRows(rows){
@@ -1169,7 +1183,7 @@ function renderNew(){
    <div class="two"><div><label for="nYear">Année de naissance</label><input id="nYear" type="number" inputmode="numeric" min="1930" max="${new Date().getFullYear()}" placeholder="1990"></div>
    <div><label for="nHeight">Taille (cm)</label><input id="nHeight" type="number" inputmode="numeric" min="100" max="230" placeholder="165"></div></div>
    <label>Sexe</label><div class="chips" data-f="sex"><button type="button" data-v="F">Femme</button><button type="button" data-v="H">Homme</button></div>
-   <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="5k">Courir 5 km en 30 min</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
+   <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="reprise">Reprendre après une pause</button><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="5k">Courir 5 km en 30 min</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
    <div id="nKgBox"><div class="two"><div><label for="nKg">Poids actuel (kg)</label><input id="nKg" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div>
    <div><label for="nGoal">Poids visé (kg, facultatif)</label><input id="nGoal" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div></div>
    <p class="note">Le poids sert à estimer les calories. <b>Cette appli ne remplace pas un avis médical</b> : avant de viser une perte de poids, parles-en à ton médecin. Une perte saine, c’est <b>0,5 kg par semaine au maximum</b>. <span id="nGoalTxt"></span></p></div>
