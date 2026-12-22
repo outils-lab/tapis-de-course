@@ -25,7 +25,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
-.wrap{max-width:680px;margin:0 auto;padding:14px max(4vw,14px) 48px}
+.wrap{max-width:860px;margin:0 auto;padding:14px max(4vw,14px) 48px}
 button{font:600 17px Barlow,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 16px;cursor:pointer;color:#fff;background:#5c6168}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--run);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
@@ -45,19 +45,19 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 <div class="wrap">
 
 <style>
-.hd h1{font:800 34px/1.05 "Barlow Condensed",sans-serif;margin:0}
-.brand{display:flex;align-items:center;gap:12px;margin-top:4px}.brand img{height:76px;width:auto;flex:none}
+.hd h1{font:800 28px/1.05 "Barlow Condensed",sans-serif;margin:0}
+.brand{display:flex;align-items:center;gap:10px;margin-top:2px}.brand img{height:52px;width:auto;flex:none}
 .hd a{color:var(--mute);font-size:14px}
-.conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.conn button{flex:1 1 140px}
+.conn{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.conn button{flex:1 1 120px;min-height:42px;font-size:15px}
 .b-ble{background:var(--blue)!important}.b-hr{background:#7a3db8!important}
-.status{font-size:14px;color:var(--mute);margin:6px 0 0}.status.ok{color:var(--rec)}.status.err{color:var(--stop)}
+.status{font-size:13px;color:var(--mute);margin:5px 0 0}.status.ok{color:var(--rec)}.status.err{color:var(--stop)}
 .pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .awake,.sync{font-size:13px;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--mute)}
 .awake.on,.sync.on{background:color-mix(in srgb,var(--rec) 18%,transparent);color:var(--rec)}
 .sync.err{background:color-mix(in srgb,var(--run) 18%,transparent);color:var(--run)}
 </style>
 <header class="hd">
-  <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1 id="hTitle">Programme famille</h1></div>
+  <div class="brand"><img src="logo-lievre.png" alt="" width="64" height="91"><h1 id="hTitle">Programme famille</h1><button id="bWho" class="whochip" hidden><b id="whoName"></b><span>Changer</span></button></div>
   <div class="conn"><button class="b-ble" id="bConn">Connecter le tapis</button><button class="b-hr" id="bHr">Ceinture cardio</button></div>
   <p class="status" id="status">Tapis non connecté : les séances marchent aussi en mode guidé (on règle le tapis à la main).</p>
   <div class="pills"><span class="awake" id="awake">Touche l'écran pour l'empêcher de se mettre en veille</span><span class="sync" id="syncP">Synchro non réglée</span></div>
@@ -74,6 +74,22 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 body.playing .who,body.playing .tabs,body.playing .hd>a{display:none}
 html.playing,html.playing body{overscroll-behavior-y:none}
 body.gate .who,body.gate .tabs{display:none}
+#who{display:none!important}
+body.picking .tabs{display:none}
+.whochip{margin-left:auto;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.1;min-height:44px;padding:4px 12px;background:var(--card)!important;color:var(--ink)!important;border:2px solid var(--line)!important}
+.whochip b{font:800 18px "Barlow Condensed",sans-serif}.whochip span{font-size:12px;color:var(--run);font-weight:600}
+.pick h2{font-size:30px;margin:16px 0 4px}
+.pickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
+.pickg button{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:110px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 14px;line-height:1.2;border-radius:16px}
+.pickg button b{font:800 28px "Barlow Condensed",sans-serif}.pickg button span{font-size:13px;color:var(--mute);font-weight:400;margin-top:2px}.pickg button i{font-style:normal;font-size:13px;color:var(--run);font-weight:600;margin-top:6px}
+.pickg button.last{border-color:var(--run)}.pickg button.add{border-style:dashed;align-items:center;text-align:center}
+.dash{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px;margin-top:12px;align-items:start}.dash.solo{grid-template-columns:minmax(0,1fr)}
+.dash .col>.card{margin-top:0;padding:12px}.colh{font-size:15px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:0 0 6px}
+.dash h2{font-size:23px;margin-top:6px}.dash .cur ul{font-size:14px;padding-left:16px}.dash .go{width:100%;min-height:56px;margin-top:10px}
+.dash .alcb{min-height:0;padding:10px 12px;margin-top:0;margin-bottom:8px}.dash .alcb b{font:800 19px/1.1 "Barlow Condensed",sans-serif}.dash .alcb span{font-size:13px}
+.dash .banner{font-size:14px}
+@media(max-width:340px){.dash{grid-template-columns:minmax(0,1fr)}}
+
 .form label{display:block;font-size:14px;color:var(--mute);margin-top:12px}
 .form input:not([type=checkbox]){font:600 17px Barlow,sans-serif;min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);color:var(--ink);display:block;margin-top:2px;width:100%}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -100,7 +116,6 @@ body.gate .who,body.gate .tabs{display:none}
 <div class="who" id="who"></div>
 <nav class="tabs" role="tablist">
   <button role="tab" data-v="vNow" aria-selected="true">Ma séance</button>
-  <button role="tab" data-v="vCarte" aria-selected="false" id="tabCarte">À la carte</button>
   <button role="tab" data-v="vPlan" aria-selected="false">Programme</button>
   <button role="tab" data-v="vProg" aria-selected="false">Progrès</button>
   <button role="tab" data-v="vSet" aria-selected="false">Réglages</button>
@@ -115,6 +130,7 @@ body.gate .who,body.gate .tabs{display:none}
 .done{color:var(--rec);font-weight:600}
 </style>
 <section id="vAuth" hidden></section>
+<section id="vWho" hidden class="pick"></section>
 <section id="vNew" hidden></section>
 <section id="vNow"></section>
 <section id="vAlc" hidden></section>
@@ -566,7 +582,7 @@ function renderAlc(){const P=PEOPLE[who],A=ALC[alcPick];
   <p class="mute">En dehors du programme : elle ne le fait pas avancer et ne change pas tes allures. Elle apparaît dans ton historique.</p>
   <button id="alcBack" style="width:100%;margin-top:6px">Retour</button></div>`;
   for(const b of $('vAlc').querySelectorAll('button[data-o]'))b.onclick=()=>{const o=b.dataset.o;openSafety(buildAlc(who,alcPick,/^\d+$/.test(o)?+o:o))};
-  $('alcBack').onclick=()=>{view='vCarte';renderAll()}}
+  $('alcBack').onclick=()=>{view='vNow';renderAll()}}
 const estDur=X=>X.steps.reduce((a,s)=>a+(s.dist?s.dist/(s.v/3.6):s.d),0);
 
 /* ================= règles de repos ================= */
@@ -594,31 +610,41 @@ let view='vNow';
 function renderWho(){$('who').innerHTML=IDS.map(id=>`<button data-k="${id}" aria-pressed="${id===who&&view!=='vNew'}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub)}</span></button>`).join('')+(MODE==='compte'?'<button data-k="__new" class="addp"><b>+ Ajouter</b><span>un profil</span></button>':'')}
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.k==='__new'){view='vNew';renderAll();return}who=b.dataset.k;try{localStorage.setItem(MODE==='compte'?'tapis-compte-profil':'famille-profil',who)}catch(x){}if(view==='vNew'||((view==='vAlc'||view==='vCarte')&&PEOPLE[who].kid))view='vNow';renderAll()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renderAll()});
-function showView(v){for(const id of['vAuth','vNew','vAlc','vCarte','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='vAlc'?'vCarte':v)))}
-function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];{const kid=!!(PEOPLE[who]&&PEOPLE[who].kid);$('tabCarte').hidden=kid;if(kid&&(view==='vCarte'||view==='vAlc'))view='vNow'}renderWho();showView(view);({vNew:renderNew,vAlc:renderAlc,vCarte:renderCarte,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
+function showView(v){for(const id of['vAuth','vWho','vNew','vAlc','vCarte','vNow','vPlan','vProg','vSet','vSafety','vPlayer','vEnd'])$(id).hidden=id!==v;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===(v==='vAlc'||v==='vCarte'?'vNow':v)))}
+function renderAll(){if(MODE==='compte'&&!IDS.length&&view!=='vSet')view='vNew';if(!PEOPLE[who]&&IDS.length)who=IDS[0];{const kid=!!(PEOPLE[who]&&PEOPLE[who].kid);if(kid&&(view==='vCarte'||view==='vAlc'))view='vNow'}document.body.classList.toggle('picking',view==='vWho');$('bWho').hidden=!IDS.length||view==='vWho'||!PEOPLE[who];if(PEOPLE[who])$('whoName').textContent=PEOPLE[who].name;renderWho();showView(view);({vWho:renderPick,vNew:renderNew,vAlc:renderAlc,vCarte:renderCarte,vNow:renderNow,vPlan:renderPlan,vProg:renderProg,vSet:renderSet}[view]||(()=>{}))()}
 
+function resumeCard(){const R=savedRun();if(!R)return['',null];const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.opt):build(R.id,R.idx,R.maint);
+  return[`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
+    <button class="go" id="bRes">Reprendre la séance</button><button id="bDrop" style="margin-top:8px;width:100%">Abandonner cette séance</button></div>`,R]}
+function bindResume(R,again){if(!R)return;$('bRes').onclick=()=>resumeRun(R);$('bDrop').onclick=()=>{clearRun();again()}}
+function nextTitle(id){const c=current(id);if(c.end)return'Programme terminé';const X=build(id,c.idx,c.maint);return`Séance ${c.idx+1} : ${X.title}`}
+function renderPick(){
+  const [rh,R]=resumeCard();const last=lsGet(MODE==='compte'?'tapis-compte-profil':'famille-profil');
+  $('vWho').innerHTML=rh+`<h2>Qui court aujourd’hui ?</h2><p class="mute" style="margin:0">Touche ton prénom.</p><div class="pickg">${IDS.map(id=>`<button data-p="${id}" class="${id===last?'last':''}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub||'')}</span><i>${esc(nextTitle(id))}</i></button>`).join('')}
+  ${MODE==='compte'?'<button data-p="__new" class="add"><b>+</b><span>Ajouter un profil</span></button>':''}</div>`;
+  for(const b of $('vWho').querySelectorAll('[data-p]'))b.onclick=()=>{const k=b.dataset.p;if(k==='__new'){view='vNew';renderAll();return}
+    who=k;lsSet(MODE==='compte'?'tapis-compte-profil':'famille-profil',who);view='vNow';renderAll();scrollTo(0,0)};
+  bindResume(R,renderPick);
+}
 function renderNow(){
-  const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];let h='';
-  const R=savedRun();
-  if(R){const RX=R.alc&&ALC[R.alc]?buildAlc(R.id,R.alc,R.opt):build(R.id,R.idx,R.maint);h+=`<div class="card cur"><h2>Séance interrompue</h2><p>${esc(PEOPLE[R.id].name)} · ${esc(RX.title)} : étape ${R.step+1} sur ${R.steps.length}, ${mmss(R.runT)} déjà faites.</p>
-    <button class="go" id="bRes">Reprendre la séance</button><button id="bDrop" style="margin-top:8px;width:100%">Abandonner cette séance</button></div>`}
-  if(P.kid)h+=`<p class="mute" style="margin:12px 0 0">« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km · ${dayDiff(RACE,today())>0?`dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}</p>`;
-  else h+=`<p class="mute" style="margin:12px 0 0">Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine</p>`;
-  if(c.end){$('vNow').innerHTML=h+`<div class="card"><h2>Programme terminé</h2><p>${esc(restMsg(who)||'Toutes les séances sont faites. Place à la course !')}</p></div>`;if(R){$('bRes').onclick=()=>resumeRun(R);$('bDrop').onclick=()=>{clearRun();renderNow()}}return}
-  const X=build(who,c.idx,c.maint),rm=restMsg(who),N=seq.length;
-  h+=`<div class="card cur"><div class="row"><span class="pill">${c.maint?'Entretien':`Séance ${c.idx+1} sur ${N}`}${!P.kid&&s.cycle?` · cycle ${s.cycle+1}`:''}</span><span class="pill">≈ ${Math.round(estDur(X)/60)} min</span></div>
-  <h2 style="margin-top:8px">${esc(X.title)}</h2><ul>${X.desc.map(d=>`<li>${esc(d)}</li>`).join('')}</ul><p class="why"><b>Pourquoi :</b> ${esc(X.why)}</p>
-  ${c.skipped?'<p class="mute">La course approche : on passe directement à l’affûtage.</p>':''}
-  ${rm?`<div class="banner warn">${esc(rm)}</div>`:''}
-  <button class="go" id="bGo" ${rm?'disabled':''}>C'est parti !</button>
-  <p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p></div>`;
-  if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
-    if(nx.length)h+=`<div class="card"><h3>Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${i+2}. ${esc(t)} · bloquée</li>`).join('')}</ul></div>`}
-  if(!P.kid)h+=carteList();
-  $('vNow').innerHTML=h;
-  $('bGo').onclick=()=>openSafety(X);
-  bindCarte($('vNow'));
-  if(R){$('bRes').onclick=()=>resumeRun(R);$('bDrop').onclick=()=>{clearRun();renderNow()}}
+  const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];
+  const [rh,R]=resumeCard();let h=rh;
+  const goalLine=P.kid?`« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km${dayDiff(RACE,today())>0?` · dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}`:`Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine`;
+  let left;
+  if(c.end)left=`<div class="card cur"><h2>Programme terminé</h2><p>${esc(restMsg(who)||'Toutes les séances sont faites. Place à la course !')}</p></div>`;
+  else{const X=build(who,c.idx,c.maint),rm=restMsg(who),N=seq.length;
+    left=`<div class="card cur"><div class="row"><span class="pill">${c.maint?'Entretien':`Séance ${c.idx+1} sur ${N}`}${!P.kid&&s.cycle?` · cycle ${s.cycle+1}`:''}</span><span class="pill">≈ ${Math.round(estDur(X)/60)} min</span></div>
+    <h2>${esc(X.title)}</h2><ul>${X.desc.slice(0,3).map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
+    ${c.skipped?'<p class="mute">La course approche : on passe directement à l’affûtage.</p>':''}${rm?`<div class="banner warn">${esc(rm)}</div>`:''}
+    <button class="go" id="bGo" ${rm?'disabled':''}>C'est parti !</button></div>`;
+    h+=`<div class="dash${P.kid?' solo':''}"><div class="col"><h3 class="colh">Mon programme</h3>${left}</div>${P.kid?'':`<div class="col"><h3 class="colh">À la carte</h3>${Object.entries(ALC).map(([k,A])=>`<button class="alcb" data-alc="${k}"><b>${esc(A.t)}</b><span>${A.levels?'Douce, tonique ou intense':A.variants.join(' ou ')+' min'}</span></button>`).join('')}<p class="mute" style="font-size:12px;margin:0">Hors programme : ne le fait pas avancer.</p></div>`}</div>`;
+    h+=`<p class="mute" style="margin:12px 0 0">${goalLine}</p><div class="card"><p class="why" style="margin:0"><b>Pourquoi cette séance :</b> ${esc(X.why)}</p><p class="mute" style="margin:8px 0 0">La séance suivante se débloque quand celle-ci est faite jusqu’au bout.</p>`;
+    if(!c.maint&&!P.kid||c.idx<N-1){const nx=[];for(let i=1;i<=2;i++){const j=P.kid?c.idx+i:(c.idx+i)%N;if(P.kid&&j>=N)break;nx.push(seq[j].t)}
+      if(nx.length)h+=`<h3 style="margin-top:12px">Ensuite</h3><ul class="nextl">${nx.map((t,i)=>`<li>${c.idx+i+2>N?'':c.idx+i+2+'. '}${esc(t)} · bloquée</li>`).join('')}</ul>`}
+    h+='</div>';
+    $('vNow').innerHTML=h;$('bGo').onclick=()=>openSafety(X);bindCarte($('vNow'));bindResume(R,renderNow);return}
+  h+=`<div class="dash solo"><div class="col">${left}</div></div><p class="mute" style="margin:12px 0 0">${goalLine}</p>`;
+  $('vNow').innerHTML=h;bindResume(R,renderNow);
 }
 
 function renderPlan(){
@@ -773,6 +799,7 @@ function resumeRun(r){
   clearInterval(timer);timer=setInterval(tick,250);saveRun();relinkKnown();
   say(cp?'Séance retrouvée ! Appuie sur Reprendre quand tu es prêt.':'Séance retrouvée ! Reconnecte le tapis si besoin, puis appuie sur Reprendre.','ok');
 }
+$('bWho').onclick=()=>{view='vWho';renderAll();scrollTo(0,0)};
 initVoiceUi();
 addEventListener('beforeunload',e=>{if(X&&started&&!ending){saveRun();e.preventDefault();e.returnValue=''}});
 addEventListener('pagehide',saveRun);
@@ -1101,7 +1128,7 @@ async function enterAccount(user){
   try{await loadRows();syncUi('Compte synchronisé','on')}catch(e){syncUi('Hors ligne : synchro en attente','err')}
   try{const {data}=await SB.from('admins').select('user_id').eq('user_id',user.id).maybeSingle();IS_ADMIN=!!data}catch(e){}
   applyRows(ROWS);for(const id of[...dirty])cloudSave(id);
-  view=IDS.length?'vNow':'vNew';renderAll();
+  view=IDS.length?(IDS.length>1?'vWho':'vNow'):'vNew';renderAll();
 }
 const saveTimers={};
 function cloudSave(id){if(MODE!=='compte'||!PEOPLE[id])return;dirty.add(id);saveDirty();clearTimeout(saveTimers[id]);
@@ -1142,7 +1169,7 @@ function showAuth(msg){
   </div>
   <div class="card"><h3>Sans compte</h3><p class="mute">Les séances restent seulement sur cet appareil, comme avant. Tu pourras créer un compte plus tard et y importer tes séances.</p><button id="aLocal">Continuer sans compte</button></div>`;
   $('aIn').onclick=()=>{authTab='in';showAuth()};$('aUp').onclick=()=>{authTab='up';showAuth()};
-  $('aLocal').onclick=()=>{lsSet('tapis-mode','local');document.body.classList.remove('gate');view='vNow';renderAll();pull()};
+  $('aLocal').onclick=()=>{lsSet('tapis-mode','local');document.body.classList.remove('gate');view='vWho';renderAll();pull()};
   const m=$('aMsg'),setM=(t,ok)=>{m.textContent=t;m.className=ok?'done':'warnt'};
   if($('aForgot'))$('aForgot').onclick=async()=>{const e=$('aMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(e))return setM('Écris d’abord ton adresse e-mail ci-dessus.');
     if(!SB)return setM('Pas de connexion internet.');const {error}=await SB.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});
@@ -1258,9 +1285,11 @@ async function boot(){
   if(window.supabase&&supabase.createClient){
     SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
     SB.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(showRecovery,0)});
-    try{const {data}=await SB.auth.getSession();if(data&&data.session){if(/type=recovery/.test(location.hash))return showRecovery();return enterAccount(data.session.user)}}catch(e){}
+    let sess=null;for(let k=0;k<2;k++){try{const {data}=await SB.auth.getSession();sess=data&&data.session}catch(e){}
+      if(sess||k||!lsGet('sb-kfbdypfmczfrvvhxpimi-auth-token'))break;await sleep(1200)}
+    if(sess){if(/type=recovery/.test(location.hash))return showRecovery();return enterAccount(sess.user)}
   }
-  if(lsGet('tapis-mode')==='local'){renderAll();pull();return}
+  if(lsGet('tapis-mode')==='local'){view='vWho';renderAll();pull();return}
   showAuth(SB?null:{t:'Pas de connexion internet : tu peux continuer sans compte.'});
 }
 
