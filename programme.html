@@ -74,6 +74,7 @@ h3{font:800 20px/1.15 "Barlow Condensed",sans-serif;margin:0 0 4px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--run)}
 body.playing .who,body.playing .tabs,body.playing .hd>a{display:none}
 html.playing,html.playing body{overscroll-behavior-y:none}
+.vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 0}.vrow button{min-height:40px;padding:0 14px;font-size:14px}.vrow select{min-height:40px;max-width:60%;font:15px Barlow,sans-serif;border:1px solid var(--line);border-radius:10px;padding:0 8px;background:var(--bg);color:var(--ink)}
 </style>
 <div class="who" id="who"></div>
 <nav class="tabs" role="tablist">
@@ -173,7 +174,7 @@ code{overflow-wrap:anywhere}
     <div class="cd num" id="cd" hidden></div>
   </div>
   <div class="bar"><i id="pBar"></i></div>
-  <p class="nx" id="pNext"></p><div class="live" id="live"></div>
+  <p class="nx" id="pNext"></p><div class="vrow"><button id="bVoice" type="button">Voix : oui</button><select id="sVoice" aria-label="Choix de la voix" hidden></select></div><div class="live" id="live"></div>
   <div class="pc">
     <button class="b-start full" id="bStart">Démarrer</button>
     <button class="b-pm" id="bMinus" hidden aria-label="Moins vite">−</button><button class="b-pm" id="bPlus" hidden aria-label="Plus vite">+</button>
@@ -607,6 +608,29 @@ const stepDur=s=>s.dist?s.dist/(tgt(s)/3.6):s.d;
 function remTotal(){if(idx<0)return X.steps.reduce((a,s)=>a+stepDur(s),0);const s=X.steps[idx],spd=(cp&&live.v)?live.v:tgt(s);let r=s.dist?Math.max(0,s.dist-tDist)/(spd/3.6):Math.max(0,s.d-stepEl());for(let j=idx+1;j<X.steps.length;j++)r+=stepDur(X.steps[j]);return r}
 function drawKcal(){if(!X||!PEOPLE[X.id].kcal)return;$('pKcal').textContent=getKg()?Math.round(kcal):'–'}
 /* Séance en cours sauvegardée sur le téléphone : un rechargement de page ne la fait plus perdre. */
+/* ================= annonces vocales (voix du téléphone, en français) ================= */
+const VK='tapis-voix',VN='tapis-voix-nom';
+let voiceOn=(()=>{try{return localStorage.getItem(VK)!=='0'}catch(e){return true}})();
+const hasTts='speechSynthesis' in window;
+function frVoices(){try{return speechSynthesis.getVoices().filter(v=>/^fr/i.test(v.lang))}catch(e){return[]}}
+function pickVoice(){const vs=frVoices();let n='';try{n=localStorage.getItem(VN)||''}catch(e){}
+  return vs.find(v=>v.name===n)||vs.find(v=>/fr[-_]FR/i.test(v.lang)&&/google/i.test(v.name))||vs.find(v=>/fr[-_]FR/i.test(v.lang))||vs[0]||null}
+function speak(t,urgent){if(!voiceOn||!hasTts||!t)return;try{if(urgent)speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';const v=pickVoice();if(v)u.voice=v;u.rate=1.05;speechSynthesis.speak(u)}catch(e){}}
+const sNum=v=>String(Math.round(v*10)/10).replace('.',',');
+const sDur=d=>{d=Math.round(d);const m=Math.floor(d/60),s=d%60;return m?`${m} minute${m>1?'s':''}${s?` ${s}`:''}`:`${s} secondes`};
+const sName=n=>String(n).replace(/\s*·\s*/g,', ').replace(/(\d+)\s*\/\s*(\d+)/g,'$1 sur $2').replace(/\s*%/g,' pour cent');
+function sStep(s,v,short){const nm=sName(s.n);let t=`${nm}. ${sNum(v)} kilomètres-heure`;
+  if(!short&&s.i!==undefined&&s.i!==1&&!/%/.test(s.n))t+=s.i?`, pente ${sNum(s.i)} pour cent`:', à plat';
+  if(short)return t+'.';
+  return t+(s.dist?`, sur ${s.dist>=1000?sNum(s.dist/1000)+' kilomètres':s.dist+' mètres'}.`:`, pendant ${sDur(s.d)}.`)}
+function initVoiceUi(){const b=document.getElementById('bVoice'),sel=document.getElementById('sVoice');if(!b)return;
+  if(!hasTts){b.hidden=true;sel.hidden=true;return}
+  const draw=()=>{b.textContent=voiceOn?'Voix : oui':'Voix : non';b.setAttribute('aria-pressed',String(voiceOn))};draw();
+  b.onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem(VK,voiceOn?'1':'0')}catch(e){}draw();if(voiceOn)speak('Annonces vocales activées.',true);else try{speechSynthesis.cancel()}catch(e){}};
+  const fill=()=>{const vs=frVoices(),cur=pickVoice();sel.textContent='';for(const v of vs){const o=document.createElement('option');o.value=v.name;o.textContent=v.name.replace(/^(Google|Microsoft)\s*/,'');if(cur&&v.name===cur.name)o.selected=true;sel.append(o)}sel.hidden=vs.length<2};
+  fill();try{speechSynthesis.addEventListener('voiceschanged',fill)}catch(e){}
+  sel.onchange=()=>{try{localStorage.setItem(VN,sel.value)}catch(e){}speak('Voici la voix qui t’accompagnera pendant tes séances.',true)}}
+let warnIdx=-1,said5=false,distMark=0;
 const RUN_KEY='famille-seance-en-cours';let lastSave=0;
 function saveRun(){if(!X||!started||ending)return;lastSave=Date.now();
   try{localStorage.setItem(RUN_KEY,JSON.stringify({id:X.id,idx:X.idx,maint:!!X.maint,steps:X.steps,step:idx,el:stepEl(),dist,tDist,runT,kcal,malus,hard:!!X.hard,result:X.result,day:dkey(today()),at:Date.now()}))}catch(e){}}
@@ -623,11 +647,12 @@ function resumeRun(r){
   clearInterval(timer);timer=setInterval(tick,250);saveRun();relinkKnown();
   say(cp?'Séance retrouvée ! Appuie sur Reprendre quand tu es prêt.':'Séance retrouvée ! Reconnecte le tapis si besoin, puis appuie sur Reprendre.','ok');
 }
+initVoiceUi();
 addEventListener('beforeunload',e=>{if(X&&started&&!ending){saveRun();e.preventDefault();e.returnValue=''}});
 addEventListener('pagehide',saveRun);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)saveRun()});
 function loadSession(Y){
-  X=Y;idx=-1;started=false;running=false;malus=0;dist=0;tDist=0;runT=0;kcal=0;ending=false;X.result=null;X.hard=false;
+  warnIdx=-1;said5=false;X=Y;idx=-1;started=false;running=false;malus=0;dist=0;tDist=0;runT=0;kcal=0;ending=false;X.result=null;X.hard=false;
   document.body.classList.add('playing');document.documentElement.classList.add('playing');view='vPlayer';showView('vPlayer');scrollTo(0,0);
   $('pTitle').textContent=`${PEOPLE[Y.id].name} · ${Y.title}`;$('pStep').textContent='Prêt ?';$('pHint').textContent='Monte sur le tapis, accroche la clé, et appuie sur Démarrer.';
   $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
@@ -647,8 +672,9 @@ function setIncl(i){if(cp){const x=Math.round(i*10)&0xffff;send([0x03,x&255,x>>8
 function applyStep(){const s=X.steps[idx];renderStep();rampTo(tgt(s));setIncl(s.i)}
 async function startBelt(){if(cp){say('Démarrage du tapis…');await send([0x07]);await sleep(3500);say('Tapis connecté : il suit la séance.','ok');cmdV=live.v||1}else cmdV=0}
 $('bStart').onclick=async()=>{
-  ensureAudio();keepAwake();$('bStart').hidden=true;$('kgRow').hidden=true;await startBelt();
+  ensureAudio();keepAwake();speak('C’est parti !',true);$('bStart').hidden=true;$('kgRow').hidden=true;await startBelt();
   started=true;idx=0;stepT0=performance.now();running=true;lastTick=performance.now();applyStep();
+  {const s0=X.steps[0];distMark=s0.dist?Math.ceil(s0.dist/500)*500:0;speak(sStep(s0,tgt(s0)))}
   clearInterval(timer);timer=setInterval(tick,250);$('bPause').disabled=false;
 };
 $('kg').addEventListener('input',()=>{const v=parseFloat(String($('kg').value).replace(',','.'));try{if(v>=30&&v<=150)localStorage.setItem(KG_KEY,String(v));else if(!$('kg').value)localStorage.removeItem(KG_KEY)}catch(e){}drawKcal()});
@@ -659,27 +685,28 @@ function tick(){
   const spd=(cp&&live.v!==null)?live.v:cmdV,dm=spd/3.6*dt;dist+=dm;
   if(PEOPLE[X.id].kcal){const kg=getKg(),inc=(cp&&live.i!==null)?live.i:s.i;if(kg&&spd>0)kcal+=kcalMin(spd,inc,kg)*dt/60;drawKcal()}
   if(s.dist){
-    tDist+=dm;const e=stepEl();$('pClock').innerHTML=Math.max(0,Math.ceil(s.dist-tDist))+'<small> m</small>';
+    tDist+=dm;const e=stepEl();{const m=Math.ceil(Math.max(0,s.dist-tDist)/500)*500;if(m<distMark){distMark=m;if(m>0)speak(`Plus que ${m} mètres.`)}}$('pClock').innerHTML=Math.max(0,Math.ceil(s.dist-tDist))+'<small> m</small>';
     $('pSub').textContent=`Chrono ${mmss(e)}${e>5?` · moyenne ${kmh(tDist/e*3.6)} km/h`:''}`;
     if(tDist>=s.dist){X.result={t:Math.round(e),v:s.dist/1000/(e/3600)};beep(1320,.5);next()}
   }else{
     const left=s.d-stepEl(),sec=Math.ceil(left);$('pClock').textContent=mmss(sec);
+    {const n=X.steps[idx+1];if(n&&s.d>=45&&sec===10&&warnIdx!==idx){warnIdx=idx;speak('Dans 10 secondes : '+sStep(n,tgt(n),true))}}
     if(sec<=3&&sec>0&&X.steps[idx+1]){$('cd').textContent=sec;$('cd').hidden=false;if(sec!==lastBeep){lastBeep=sec;beep(660,.12)}}else $('cd').hidden=true;
     if(left<=0)next();
   }
-  if(X&&idx>=0)$('pRem').textContent=mmss(remTotal());
+  if(X&&idx>=0){const rt=remTotal();$('pRem').textContent=mmss(rt);if(!said5&&rt<=300&&rt>240&&estDur(X)>900){said5=true;speak('Plus que 5 minutes, courage !')}}
   $('pBar').style.width=Math.min(100,runT/estDur(X)*100)+'%';
   if(Date.now()-lastSave>3000)saveRun();
 }
-function next(){lastBeep=-1;$('cd').hidden=true;if(idx+1<X.steps.length){idx++;stepT0=performance.now();saveRun();beep(990,.3);try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}applyStep()}else finish(true,'')}
+function next(){lastBeep=-1;$('cd').hidden=true;if(idx+1<X.steps.length){idx++;stepT0=performance.now();saveRun();beep(990,.3);{const s1=X.steps[idx];distMark=s1.dist?Math.ceil(s1.dist/500)*500:0;speak(sStep(s1,tgt(s1),s1.d&&s1.d<45),true)}try{navigator.vibrate&&navigator.vibrate(300)}catch(e){}applyStep()}else finish(true,'')}
 $('bPause').onclick=async()=>{
-  if(running){running=false;pausedAt=performance.now();rampTok++;if(cp)send([0x08,0x02]);$('bPause').textContent='Reprendre';saveRun()}
-  else{ensureAudio();keepAwake();$('bPause').disabled=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').textContent='Pause';$('bPause').disabled=false}
+  if(running){running=false;pausedAt=performance.now();rampTok++;if(cp)send([0x08,0x02]);$('bPause').textContent='Reprendre';saveRun();speak('Pause.',true)}
+  else{ensureAudio();keepAwake();$('bPause').disabled=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').textContent='Pause';$('bPause').disabled=false;speak('On reprend. '+sStep(X.steps[idx],tgt(X.steps[idx]),true),true)}
 };
 $('bStop').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;cmdV=0;if(!started){endPlayer();return}if(running){running=false;pausedAt=performance.now()}saveRun();$('stopP').hidden=false;$('bPause').disabled=true;say(cp?'Tapis arrêté.':'Séance en pause.')};
 $('bResume').onclick=async()=>{$('stopP').hidden=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').disabled=false;$('bPause').textContent='Pause'};
 $('bQuit').onclick=()=>finish(false,'stop');
-$('bHard').onclick=()=>{if(!started)return;const s=X.steps[idx];if(s.dist)s.v=r1(Math.max(3,s.v-1));else malus++;X.hard=true;saveRun();if(running){renderStep();rampTo(tgt(s))}say('D’accord, on baisse d’1 km/h jusqu’à la fin de la séance.','ok')};
+$('bHard').onclick=()=>{if(!started)return;const s=X.steps[idx];if(s.dist)s.v=r1(Math.max(3,s.v-1));else malus++;X.hard=true;saveRun();speak('D’accord, on baisse d’un kilomètre-heure.',true);if(running){renderStep();rampTo(tgt(s))}say('D’accord, on baisse d’1 km/h jusqu’à la fin de la séance.','ok')};
 $('bPain').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;finish(false,'douleur')};
 $('bPlus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.min(cap(),s.v+.5));renderStep();if(running)rampTo(tgt(s))};
 $('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.max(3,s.v-.5));renderStep();if(running)rampTo(tgt(s))};
@@ -687,7 +714,7 @@ $('bMinus').onclick=()=>{const s=X.steps[idx];if(!s||!s.dist)return;s.v=r1(Math.
 let lastRec=null,lastTest=null,lastBadges=[];
 function finish(ok,reason){
   if(ending)return;ending=true;running=false;clearInterval(timer);rampTok++;clearRun();
-  if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200)}
+  if(cp&&ok)send([0x08,0x01]);if(ok){beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak('Séance terminée, bravo ! N’oublie pas de noter ton ressenti.',true)}
   const s=S[X.id],P=PEOPLE[X.id];
   lastRec={date:dkey(today()),idx:X.idx,title:X.title,ok,reason,km:Math.round(dist)/1000,min:Math.round(runT/6)/10,hard:!!X.hard,tm:started,feel:null};
   if(P.kcal&&getKg()&&kcal>0)lastRec.kcal=Math.round(kcal);
@@ -865,7 +892,7 @@ async function linkDev(){
 function watchDev(d){if(d.__watched)return;d.__watched=true;d.addEventListener('gattserverdisconnected',onLost)}
 function onLost(){
   cp=null;live.v=null;live.i=null;drawLive();$('bConn').textContent='Reconnecter le tapis';
-  if(X&&started&&!ending){say('Tapis déconnecté ! Reconnexion en cours…','err');$('bleP').hidden=false;beep(440,.25);setTimeout(()=>beep(440,.25),350);setTimeout(()=>beep(440,.4),700);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}}
+  if(X&&started&&!ending){say('Tapis déconnecté ! Reconnexion en cours…','err');speak('Attention, tapis déconnecté.',true);$('bleP').hidden=false;beep(440,.25);setTimeout(()=>beep(440,.25),350);setTimeout(()=>beep(440,.4),700);try{navigator.vibrate&&navigator.vibrate([300,150,300,150,300])}catch(e){}}
   else say('Tapis déconnecté : mode guidé.','err');
   autoReconnect();
 }
@@ -874,7 +901,7 @@ function autoReconnect(){if(rcTimer||!dev)return;let n=0;
     try{await linkDev();clearInterval(rcTimer);rcTimer=null;await relinked()}catch(e){}},4000)}
 async function relinked(){
   $('bleP').hidden=true;
-  if(X&&started&&!ending&&running){say('Tapis reconnecté : la séance reprend où elle en était.','ok');await send([0x07]);await sleep(2500);cmdV=live.v||cmdV||1;applyStep()}
+  if(X&&started&&!ending&&running){say('Tapis reconnecté : la séance reprend où elle en était.','ok');speak('Tapis reconnecté, on reprend.',true);await send([0x07]);await sleep(2500);cmdV=live.v||cmdV||1;applyStep()}
   else if(X&&started&&!ending)say('Tapis reconnecté. Appuie sur Reprendre quand tu es prêt.','ok');
   else say('Tapis reconnecté : '+(dev.name||'T900D')+'.','ok');
 }
