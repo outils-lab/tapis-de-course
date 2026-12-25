@@ -222,7 +222,7 @@ code{overflow-wrap:anywhere}
     <div class="pClock num" id="pClock">0:00</div><div class="pSub" id="pSub"></div>
     <div class="tg"><div><small>Vitesse</small><span class="num" id="pV">0</span><span class="u">km/h</span></div><div><small>Inclinaison</small><span class="num" id="pI">1</span><span class="u">%</span></div>
       <div class="rem wide" id="remBox"><small>Reste au total</small><span class="num" id="pRem">0:00</span></div><div class="kc" id="kcBox" hidden><small>Calories</small><span class="num" id="pKcal">0</span><span class="u">kcal</span></div></div>
-    <div class="kgRow" id="kgRow" hidden><label for="kg">Ton poids, pour compter les calories :</label><input id="kg" type="number" min="30" max="150" step="0.5" inputmode="decimal"><span>kg</span><span class="mute">(reste sur ce téléphone)</span></div>
+    <div class="kgRow" id="kgRow" hidden><label for="kg">Ton poids, pour compter les calories :</label><input id="kg" type="number" min="30" max="150" step="0.5" inputmode="decimal"><span>kg</span><span class="mute" id="kgNote">(reste sur ce téléphone)</span></div>
     <div class="cd num" id="cd" hidden></div>
   </div>
   <div class="bar"><i id="pBar"></i></div>
@@ -283,7 +283,7 @@ const RACE=new Date(2027,2,28),TAPER=new Date(2027,2,19),T4LIMIT=new Date(2027,2
 
 /* ================= les coureurs ================= */
 const PEOPLE={
-  romain:{name:'Romain',adult:true,prog:'10k',cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:2,
+  romain:{name:'Romain',adult:true,prog:'10k',kcal:true,cap:16,icap:10,walk:6,testDist:3000,defV:9.7,perWeek:2,
     goal:'Perdre du poids et tenir facilement le 10 km en 1 h',sub:'Brûler + 10 km en 1 h'},
   barbara:{name:'Barbara',adult:true,prog:'perte',kcal:true,cap:12,icap:10,walk:5.5,testDist:2000,defV:8.8,perWeek:2,
     goal:'Perte de poids : bouger 30 min avec plaisir, de plus en plus facilement',sub:'Brûler, progresser, sans se casser'},
@@ -807,8 +807,11 @@ let kcal=0,effort=0;
 /* Points d'effort (challenges) : par minute, selon la vitesse et la pente réelles. Seuil de course rapide = allure footing du profil + 1 km/h. */
 function ptsRate(v,i,ef){if(!(v>=3))return 0;if(v<=6.5)return i>=8?3:i>=4?2:1;if(i>=4)return 3;return v>=(ef||7.5)+1?3:2}
 /* Calories : équations ACSM sur tapis (marche ≤ 6,5 km/h, course au-delà), selon le poids saisi sur ce téléphone. */
-const KG_KEY='tapis-poids-barbara';
-const getKg=()=>{const PP=PEOPLE[X?X.id:who];if(PP&&PP.kg)return PP.kg;try{const v=parseFloat(localStorage.getItem(KG_KEY));return v>=30&&v<=150?v:0}catch(e){return 0}};
+/* Poids par profil : celui du profil (compte), sinon celui saisi sur ce téléphone ('tapis-poids-<id>', ou l'ancienne clé de Barbara). */
+const kgKey=id=>'tapis-poids-'+id;
+const getKg=()=>{const id=X?X.id:who,PP=PEOPLE[id];if(PP&&PP.kg)return PP.kg;try{for(const k of [id,PP&&PP.cfg&&PP.cfg.legacy].filter(Boolean)){const v=parseFloat(localStorage.getItem(kgKey(k)));if(v>=30&&v<=150)return v}}catch(e){}return 0};
+let kgTimer;function setKg(v){const id=X?X.id:who,PP=PEOPLE[id];try{if(v)localStorage.setItem(kgKey(id),String(v));else localStorage.removeItem(kgKey(id))}catch(e){}
+  if(MODE==='compte'&&PP&&PP.cfg&&v){clearTimeout(kgTimer);kgTimer=setTimeout(async()=>{try{PP.cfg={...PP.cfg,kg:v};PP.kg=v;await SB.from('profiles').update({config:PP.cfg}).eq('id',id)}catch(e){}},1500)}}
 const kcalMin=(v,i,kg)=>{const S=v*1000/60,G=Math.max(0,i)/100,vo2=v<=6.5?.1*S+1.8*S*G+3.5:.2*S+.9*S*G+3.5;return vo2*kg/1000*5};
 let X=null,idx=-1,stepT0=0,pausedAt=0,running=false,started=false,malus=0,dist=0,tDist=0,runT=0,lastTick=0,timer=null,lastBeep=-1,cmdV=0,rampTok=0,ending=false;
 const cap=()=>PEOPLE[X.id].cap;
@@ -869,7 +872,7 @@ function loadSession(Y){
   $('pTitle').textContent=`${PEOPLE[Y.id].name} · ${Y.title}`;$('pStep').textContent='Prêt ?';$('pHint').textContent='Monte sur le tapis, accroche la clé, et appuie sur Démarrer.';
   $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
   $('pNext').innerHTML=`Première étape : <b>${esc(Y.steps[0].n)}</b>`;$('pBar').style.width='0';
-  const kc=!!PEOPLE[Y.id].kcal;$('kcBox').hidden=!kc;$('kgRow').hidden=!kc||!!PEOPLE[Y.id].kg;$('remBox').classList.toggle('wide',!kc);$('kg').value=getKg()||'';drawKcal();$('pRem').textContent=mmss(remTotal());
+  const kc=!!PEOPLE[Y.id].kcal;$('kcBox').hidden=!kc;$('kgRow').hidden=!kc||!!PEOPLE[Y.id].kg;$('remBox').classList.toggle('wide',!kc);$('kg').value=getKg()||'';$('kgNote').textContent=MODE==='compte'?'(enregistré dans ton profil, à la saisie)':'(reste sur ce téléphone)';drawKcal();$('pRem').textContent=mmss(remTotal());
   $('bStart').hidden=false;$('bPause').disabled=true;$('bPause').textContent='Pause';$('stopP').hidden=true;$('abP').hidden=true;$('bleP').hidden=true;$('cd').hidden=true;$('bMinus').hidden=$('bPlus').hidden=true;
 }
 function renderStep(){
@@ -892,7 +895,7 @@ $('bStart').onclick=async()=>{
   {const s0=X.steps[0];distMark=s0.dist?Math.ceil(s0.dist/500)*500:0;speak(sStep(s0,tgt(s0)))}
   clearInterval(timer);timer=setInterval(tick,250);$('bPause').disabled=false;
 };
-$('kg').addEventListener('input',()=>{const v=parseFloat(String($('kg').value).replace(',','.'));try{if(v>=30&&v<=150)localStorage.setItem(KG_KEY,String(v));else if(!$('kg').value)localStorage.removeItem(KG_KEY)}catch(e){}drawKcal()});
+$('kg').addEventListener('input',()=>{const v=parseFloat(String($('kg').value).replace(',','.'));if(v>=30&&v<=150)setKg(v);else if(!$('kg').value)setKg(0);drawKcal()});
 function tick(){
   const now=performance.now(),dt=Math.min(1,(now-lastTick)/1000);lastTick=now;
   if(!running||idx<0)return;runT+=dt;
