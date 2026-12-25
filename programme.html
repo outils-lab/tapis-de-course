@@ -79,6 +79,7 @@ body.picking .tabs{display:none}
 .whochip{margin-left:auto;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.1;min-height:44px;padding:4px 12px;background:var(--card)!important;color:var(--ink)!important;border:2px solid var(--line)!important}
 .whochip b{font:800 18px "Barlow Condensed",sans-serif}.whochip span{font-size:12px;color:var(--run);font-weight:600}
 .pick h2{font-size:30px;margin:16px 0 4px}
+.pickOut{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}.pickOut button{min-height:42px;padding:6px 14px;font-size:15px}
 .pickg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:12px}
 .pickg button{background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:110px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;padding:12px 14px;line-height:1.2;border-radius:16px}
 .pickg button b{font:800 28px "Barlow Condensed",sans-serif}.pickg button span{font-size:13px;color:var(--mute);font-weight:400;margin-top:2px}.pickg button i{font-style:normal;font-size:13px;color:var(--run);font-weight:600;margin-top:6px}
@@ -677,7 +678,9 @@ function nextTitle(id){const c=current(id);if(c.end)return'Programme terminé';c
 function renderPick(){
   const [rh,R]=resumeCard();const last=lsGet(MODE==='compte'?'tapis-compte-profil':'famille-profil');
   $('vWho').innerHTML=rh+`<h2>Qui court aujourd’hui ?</h2><p class="mute" style="margin:0">Touche ton prénom.</p><div class="pickg">${IDS.map(id=>`<button data-p="${id}" class="${id===last?'last':''}"><b>${esc(PEOPLE[id].name)}</b><span>${esc(PEOPLE[id].sub||'')}</span><i>${esc(nextTitle(id))}</i></button>`).join('')}
-  ${MODE==='compte'?'<button data-p="__new" class="add"><b>+</b><span>Ajouter un profil</span></button>':''}</div>`;
+  ${MODE==='compte'?'<button data-p="__new" class="add"><b>+</b><span>Ajouter un profil</span></button>':''}</div>
+  ${MODE==='compte'?`<div class="pickOut"><span class="mute">Connecté : ${esc(USER&&USER.email||'')}</span><button id="bOut2">Se déconnecter</button></div>`:''}`;
+  if($('bOut2'))$('bOut2').onclick=async()=>{$('bOut2').disabled=true;try{await SB.auth.signOut()}catch(e){}location.reload()};
   for(const b of $('vWho').querySelectorAll('[data-p]'))b.onclick=()=>{const k=b.dataset.p;if(k==='__new'){view='vNew';renderAll();return}
     who=k;lsSet(MODE==='compte'?'tapis-compte-profil':'famille-profil',who);view='vNow';renderAll();scrollTo(0,0)};
   bindResume(R,renderPick);
