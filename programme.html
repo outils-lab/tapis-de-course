@@ -211,6 +211,9 @@ code{overflow-wrap:anywhere}
 .b-pm{font:800 40px "Barlow Condensed",sans-serif;min-height:72px;background:var(--run)}.b-inc{font-size:24px;background:var(--blue)}
 .b-start{background:var(--rec);font-size:20px;min-height:64px}.b-hard{background:#e2862b}.b-pain{background:#7a3db8}
 .b-stop{background:var(--stop);font-size:22px;min-height:68px}
+.b-quit{background:transparent;border:1px solid var(--line,#ccc);color:inherit;opacity:.75;font-size:14px;min-height:38px;padding:6px}
+#abP{border:2px solid var(--stop)}
+#abP .b-stop{font-size:16px;min-height:52px}
 </style>
 <section id="vPlayer" hidden>
   <p class="mute" id="pTitle" style="margin:12px 0 0"></p>
@@ -230,13 +233,18 @@ code{overflow-wrap:anywhere}
     <button class="b-hard" id="bHard">Trop dur</button><button class="b-pain" id="bPain">J'ai mal</button>
     <button class="full" id="bPause" disabled>Pause</button>
     <button class="b-stop full" id="bStop">STOP</button>
+    <button class="b-quit full" id="bAband">Abandonner</button>
   </div>
   <div class="card" id="bleP" hidden style="border-left:5px solid var(--red,#c8102e)">
     <h3>Attention : tapis déconnecté</h3><p class="mute">L'appli essaie de se reconnecter toute seule et reprendra la séance là où elle en est. En attendant, tu peux continuer en réglant le tapis à la main (vitesse et pente affichées en grand), ou mettre en pause.</p>
     <div class="pc"><button class="b-start" id="bBleGo">Continuer à la main</button><button id="bBlePause">Mettre en pause</button></div>
   </div>
+  <div class="card warnc" id="abP" hidden>
+    <h3>Abandonner la séance ?</h3><p>Le tapis est arrêté. Si tu abandonnes, <b>cette séance ne sera pas comptée</b> : rien n’est enregistré, ta progression ne bouge pas et tu pourras la refaire quand tu veux.</p>
+    <div class="pc"><button class="b-stop" id="bAbYes">Oui, abandonner</button><button id="bAbNo">Non, continuer</button></div>
+  </div>
   <div class="card" id="stopP" hidden>
-    <h3>Tapis arrêté</h3><p class="mute">Reprends où tu en étais. Si tu termines ici, la séance ne compte pas et la suivante reste bloquée.</p>
+    <h3>Tapis arrêté</h3><p class="mute">Reprends où tu en étais. Si tu termines ici, la séance ne compte pas : elle reste à faire.</p>
     <div class="pc"><button class="b-start" id="bResume">Reprendre</button><button id="bQuit">Terminer ici</button></div>
   </div>
 </section>
@@ -862,7 +870,7 @@ function loadSession(Y){
   $('pClock').textContent=mmss(estDur(Y));$('pSub').textContent='Durée estimée';$('pV').textContent=kmh(Y.steps[0].v);$('pI').textContent=fr(Y.steps[0].i);$('board').className='board';
   $('pNext').innerHTML=`Première étape : <b>${esc(Y.steps[0].n)}</b>`;$('pBar').style.width='0';
   const kc=!!PEOPLE[Y.id].kcal;$('kcBox').hidden=!kc;$('kgRow').hidden=!kc||!!PEOPLE[Y.id].kg;$('remBox').classList.toggle('wide',!kc);$('kg').value=getKg()||'';drawKcal();$('pRem').textContent=mmss(remTotal());
-  $('bStart').hidden=false;$('bPause').disabled=true;$('bPause').textContent='Pause';$('stopP').hidden=true;$('bleP').hidden=true;$('cd').hidden=true;$('bMinus').hidden=$('bPlus').hidden=true;
+  $('bStart').hidden=false;$('bPause').disabled=true;$('bPause').textContent='Pause';$('stopP').hidden=true;$('abP').hidden=true;$('bleP').hidden=true;$('cd').hidden=true;$('bMinus').hidden=$('bPlus').hidden=true;
 }
 function renderStep(){
   const s=X.steps[idx],n=X.steps[idx+1];
@@ -911,9 +919,14 @@ $('bPause').onclick=async()=>{
   if(running){running=false;pausedAt=performance.now();rampTok++;if(cp)send([0x08,0x02]);$('bPause').textContent='Reprendre';saveRun();speak('Pause.',true)}
   else{ensureAudio();keepAwake();$('bPause').disabled=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').textContent='Pause';$('bPause').disabled=false;speak('On reprend. '+sStep(X.steps[idx],tgt(X.steps[idx]),true),true)}
 };
-$('bStop').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;cmdV=0;if(!started){endPlayer();return}if(running){running=false;pausedAt=performance.now()}saveRun();$('stopP').hidden=false;$('bPause').disabled=true;say(cp?'Tapis arrêté.':'Séance en pause.')};
+$('bStop').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;cmdV=0;if(!started){endPlayer();return}if(running){running=false;pausedAt=performance.now()}saveRun();$('abP').hidden=true;$('stopP').hidden=false;$('bPause').disabled=true;say(cp?'Tapis arrêté.':'Séance en pause.')};
 $('bResume').onclick=async()=>{$('stopP').hidden=true;await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').disabled=false;$('bPause').textContent='Pause'};
 $('bQuit').onclick=()=>finish(false,'stop');
+/* Abandon : arrête le tapis, demande confirmation, puis quitte sans rien enregistrer. */
+let abWasRunning=false;
+$('bAband').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;cmdV=0;abWasRunning=running;if(running){running=false;pausedAt=performance.now()}if(started)saveRun();$('stopP').hidden=true;$('abP').hidden=false;$('bPause').disabled=true;$('abP').scrollIntoView({behavior:'smooth',block:'center'});speak('Tapis arrêté.',true)};
+$('bAbNo').onclick=async()=>{$('abP').hidden=true;if(!started){return}if(abWasRunning){ensureAudio();keepAwake();await startBelt();stepT0+=performance.now()-pausedAt;running=true;lastTick=performance.now();applyStep();$('bPause').textContent='Pause';speak('On reprend.',true)}else{$('bPause').textContent='Reprendre'}$('bPause').disabled=false};
+$('bAbYes').onclick=()=>{$('abP').hidden=true;running=false;clearInterval(timer);rampTok++;clearRun();speak('Séance abandonnée.',true);started=false;endPlayer()};
 $('bHard').onclick=()=>{if(!started)return;const s=X.steps[idx];if(s.dist)s.v=r1(Math.max(3,s.v-1));else malus++;X.hard=true;saveRun();speak('D’accord, on baisse d’un kilomètre-heure.',true);if(running){renderStep();rampTo(tgt(s))}say('D’accord, on baisse d’1 km/h jusqu’à la fin de la séance.','ok')};
 $('bPain').onclick=()=>{if(cp)send([0x08,0x01]);rampTok++;finish(false,'douleur')};
 $('bPlus').onclick=()=>{const s=X.steps[idx];if(!s||!(s.dist||s.k==='free'))return;s.v=r1(Math.min(cap(),s.v+.5));renderStep();if(running)rampTo(tgt(s));saveRun()};
