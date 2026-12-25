@@ -874,7 +874,10 @@ async function rampTo(v){const my=++rampTok;while(my===rampTok){if(v>cmdV+1){set
 function setSpeed(v){cmdV=v;if(cp){const x=Math.round(v*100);send([0x02,x&255,x>>8&255])}}
 function setIncl(i){if(cp){const x=Math.round(i*10)&0xffff;send([0x03,x&255,x>>8&255])}}
 function applyStep(){const s=X.steps[idx];renderStep();rampTo(tgt(s));setIncl(s.i)}
-async function startBelt(){if(cp){say('Démarrage du tapis…');await send([0x07]);await sleep(3500);say('Tapis connecté : il suit la séance.','ok');cmdV=live.v||1}else cmdV=0}
+/* Durée de la séance envoyée au tapis (commande FTMS « durée d'entraînement visée ») : certains tapis affichent alors le temps. Petite marge pour les tests chronométrés. */
+let timeSent=false;
+async function sendTime(){if(!cp||!X)return;const T=Math.min(65535,Math.round(estDur(X)+(X.steps.some(s=>s.dist)?240:60)));timeSent=true;try{await send([0x0D,T&255,T>>8&255])}catch(e){}}
+async function startBelt(){if(cp){say('Démarrage du tapis…');await sendTime();await sleep(400);await send([0x07]);await sleep(3500);say('Tapis connecté : il suit la séance.','ok');cmdV=live.v||1}else cmdV=0}
 $('bStart').onclick=async()=>{
   ensureAudio();keepAwake();speak('C’est parti !',true);$('bStart').hidden=true;$('kgRow').hidden=true;await startBelt();
   started=true;idx=0;stepT0=performance.now();running=true;lastTick=performance.now();applyStep();
@@ -1096,6 +1099,7 @@ function say(t,c){const s=$('status');s.textContent=t;s.className='status'+(c?' 
 function send(bytes){q=q.then(async()=>{if(!cp)return;const v=new Uint8Array(bytes);if(cp.writeValueWithResponse)await cp.writeValueWithResponse(v);else await cp.writeValue(v);await sleep(120)}).catch(e=>say('Commande refusée par le tapis ('+e.message+')','err'));return q}
 function onCp(e){const d=e.target.value;if(d.getUint8(0)!==0x80)return;const op=d.getUint8(1),res=d.getUint8(2);
   if(res===0x05){send([0x00]).then(()=>{if(running&&X&&idx>=0){setSpeed(cmdV);setIncl(X.steps[idx].i)}})}
+  else if(op===0x0D&&timeSent){timeSent=false;try{localStorage.setItem('tapis-temps',res===0x01?'ok':'non')}catch(x){}setTimeout(()=>say(res===0x01?'Durée de la séance envoyée au tapis : regarde si son écran affiche le temps.':'Ton tapis n’accepte pas l’affichage du temps : suis le chrono sur le téléphone.',res===0x01?'ok':'err'),4000)}
   else if(res!==0x01&&(op===0x02||op===0x03))say('Le tapis refuse ce réglage (code '+res+'). Règle-le à la main.','err')}
 function onTd(e){try{const d=e.target.value;let f=d.getUint16(0,true),o=2;if(!(f&1)){live.v=d.getUint16(o,true)/100;o+=2}if(f&2)o+=2;if(f&4)o+=3;if(f&8){live.i=d.getInt16(o,true)/10;o+=4}
   if(f&16)o+=4;if(f&32)o+=1;if(f&64)o+=1;if(f&128)o+=5;if(f&256&&!hrDev){const h=d.getUint8(o);if(h)live.hr=h}drawLive()}catch(err){}}
