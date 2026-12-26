@@ -84,6 +84,13 @@ body.picking .tabs{display:none}
 .rfd{margin-top:10px;font-size:14px}.rfd summary{cursor:pointer;color:var(--accent,#1f6feb)}.rfd h4{margin:12px 0 2px}.rfd ul{margin:0;padding-left:18px}.rfd li{margin:3px 0}
 .rfp .rfn{font-size:28px;margin:4px 0 0}.rfp .rfn.rest{color:var(--ok,#2e9e5b)}.rfc{font:700 88px/1 Barlow,sans-serif;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}.rfcue{font-size:17px;min-height:3em}
 .rfp .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.rfp .bar i{display:block;height:100%;background:var(--stop);width:0}
+body.renfo .hd{display:none}
+#vRenfo{padding-bottom:104px}#rfPause{position:fixed;left:50%;transform:translateX(-50%);bottom:10px;width:min(calc(100% - 24px),720px)!important;z-index:20;margin:0!important;box-shadow:0 4px 18px rgba(0,0,0,.28)}
+#rfCtl .b-quit{width:100%;margin-top:8px}#rfLoad{display:inline-block;margin-top:8px}
+.lvH,.lvP,.lvZ{font-style:normal;font-weight:700}.lvH{color:light-dark(#b3261e,#ff8a80)}.lvP{color:light-dark(#8a5a00,#f0b44c)}.lvZ{color:light-dark(#1f6f50,#7fd1ac)}
+.pill.lvH,.pill.lvP,.pill.lvZ{font-size:15px;padding:4px 12px;white-space:normal}.lvl{list-style:none;margin:0 0 10px;padding:0;font-size:15px}.lvl li{margin:2px 0}
+.rftip{font-size:15px;margin:0 0 10px;padding-left:10px;border-left:3px solid var(--line)}.lastf{display:block;margin-top:4px;font-weight:700!important}
+.cerv .cerv2{flex-direction:row;gap:8px;flex:0 0 auto}.cerv2 button{padding:6px 12px}
 .rfsay{width:100%;min-height:44px;font-size:15px;margin:0 0 10px;background:transparent!important;border:1px solid var(--line)!important;color:inherit!important}
 .pc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#rfCtl .pc{margin-top:8px}.rfpause{width:100%;font-size:26px!important;min-height:84px!important;margin-top:12px}.rfpause.paused{background:var(--ok,#2e9e5b)!important;color:#fff!important}
 #rfMode .alcb{width:100%;margin-top:10px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;min-height:0}#rfMode .alcb b{font:800 22px/1.1 "Barlow Condensed",sans-serif}#rfMode .alcb span{font-size:14px;font-weight:400}
@@ -267,11 +274,13 @@ code{overflow-wrap:anywhere}
 </style>
 <section id="vRenfo" hidden>
   <div class="card rfp"><div class="row"><b id="rfTitle"></b><span class="mute" id="rfRem"></span></div><div class="bar"><i id="rfBar"></i></div>
-    <div id="rfMode" hidden><h2 style="margin:14px 0 4px">Avec quoi aujourd’hui ?</h2><p class="mute" style="margin:0 0 10px">Temps fixe par exercice : fais-en autant que tu peux, proprement. Quand c’est trop facile, prends plus dur ou plus lourd.</p>
-      <button class="alcb" id="rfEl"><b>Élastique</b><span>Tout ton programme, en 2 tours · <i id="rfDurEl"></i></span></button>
-      <button class="alcb" id="rfHal"><b>Haltères · prise de masse</b><span>Plus lourd, un exercice de moins par circuit ; le cou et les omoplates restent à l’élastique · <i id="rfDurHal"></i></span></button>
+    <div id="rfMode" hidden><h2 style="margin:14px 0 4px">Avec quoi aujourd’hui ?</h2><p style="margin:0 0 6px"><b>Ton rythme :</b> 2 secondes à l’effort, 1 seconde de tenue, 3 secondes au retour.</p>
+      <p style="margin:0 0 6px"><b>La bonne charge :</b> à la fin des 45 secondes, il doit te rester 2 ou 3 répétitions possibles. S’il t’en reste 5, prends plus dur. Au premier tour, garde un peu de marge.</p>
+      <ul class="lvl"><li><i class="lvH">Lourd</i> hip thrust, squat goblet</li><li><i class="lvP">Par paliers</i> dos, pectoraux, bras, soulevé de terre</li><li><i class="lvZ">Toujours léger</i> cou, omoplates, poignets</li></ul>
+      <button class="alcb" id="rfEl"><b>Élastique</b><span>Tout ton programme, en 2 tours · <i id="rfDurEl"></i>. Les séries sont plus courtes que sur ta feuille : prends un cran plus dur.</span><span class="lastf" id="rfLast_el" hidden></span></button>
+      <button class="alcb" id="rfHal"><b>Haltères · plus lourd</b><span>Un exercice de moins par circuit · <i id="rfDurHal"></i>. Prends un poids que tu pourrais soulever une dizaine de fois, pas plus.</span><span class="lastf" id="rfLast_hal" hidden></span></button>
       <button class="lnk" id="rfBack">‹ Retour</button></div>
-    <div id="rfMain"><p class="mute" id="rfPh" style="margin:10px 0 0"></p><h2 id="rfName" class="rfn"></h2><span class="pill" id="rfLoad" hidden></span><div class="rfc" id="rfClock">0:00</div><p id="rfCue" class="rfcue"></p><button id="rfSay" class="rfsay" type="button">🔊 Réexpliquer la consigne</button>
+    <div id="rfMain"><p class="mute" id="rfPh" style="margin:10px 0 0"></p><h2 id="rfName" class="rfn"></h2><span class="pill" id="rfLoad" hidden></span><div class="rfc" id="rfClock">0:00</div><p id="rfCue" class="rfcue"></p><p id="rfTip" class="rftip" hidden></p><button id="rfSay" class="rfsay" type="button">🔊 Réexpliquer la consigne</button>
     <p class="mute" id="rfCount" style="margin:0"></p><p id="rfNext" style="margin:4px 0 0"></p>
     <button class="go" id="rfStart">Démarrer</button></div>
     <div id="rfCtl" hidden><button class="full rfpause" id="rfPause">Pause</button><div class="pc"><button id="rfPrevB">‹ Précédent</button><button id="rfNextB">Suivant ›</button></div>
@@ -374,18 +383,18 @@ const KID_SEQ=[
 ];
 
 /* --- Romain : 16 séances de 30 à 35 min tout compris, 2 par semaine (≈ 2 mois), puis test et nouvelles allures.
-   En alternance : une séance « brûle-graisses » (footing facile + marche en pente) et une séance de fractionné. --- */
+   En alternance : une séance facile (footing + marche en pente) et une séance de fractionné. --- */
 const wA=(p,P,acc=true)=>[st('Marche rapide',120,P.walk,'walk',1,'On chauffe les articulations.'),st('Footing doux',240,p.ef-.3,'run',1,'Très facile, tu peux parler.'),
   ...(acc?[st('Accélération',20,p.fast,'fast',1,'Progressive, foulée souple.'),st('Footing',40,p.ef),st('Accélération',20,p.fast,'fast'),st('Footing',40,p.ef)]:[])];
 const cA=(p,P,extra=0)=>[st('Footing lent',120,p.ef-1,'run',1,'On redescend doucement.'),st('Marche',120+extra,P.walk-.5,'walk',1,'Bien joué. Étire-toi après.')];
 const wP=(P,i,d,h='Buste droit, tiens la rampe le moins possible.')=>st(`Marche en pente ${i} %`,d,P.walk-.5,'hill',i,h);
-const BG='Brûle-graisses : longtemps à faible intensité, c’est là que le corps puise le plus dans les graisses.';
+const BG='Endurance facile : tu récupères vite, donc tu peux en refaire souvent. Pour maigrir, c’est le total de la semaine qui compte.';
 const ROMAIN_SEQ=[
  {t:'Test 3 km',test:true,why:'Mesurer ta forme : VMA, seuil et allure 10 km en sont tirés. Le 10 km prévu s’affiche à la fin.'},
  {t:'Footing et marche en côte',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
    ...reps(3,i=>[st(`Footing ${i}/3`,300,p.ef,'run',1,'Tu dois pouvoir parler.'),wP(P,8,180)]),...cA(p,P)],
    desc:[`3 × (5 min de footing à ${kmh(p.ef)} km/h + 3 min de marche à 8 %)`]})},
- {t:'VMA courte 30/30',why:'Le 30/30 fait monter la VMA, et l’effort fait encore brûler après la séance.',b:(p,P,cy)=>{const n=cy?8:7;return{steps:[...wA(p,P),
+ {t:'VMA courte 30/30',why:'Le 30/30 fait monter la VMA : tu cours plus vite pour le même effort, donc tu dépenses plus en autant de temps.',b:(p,P,cy)=>{const n=cy?8:7;return{steps:[...wA(p,P),
    ...reps(2,j=>reps(n,i=>st(`Série ${j} · ${i}/${n}`,30,p.vma,'fast',1,'Vite mais relâché.'),()=>st('Trot',30,p.ef-1.5,'run',1,'Récup en trottinant.')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),
    st('Footing',240,p.ef),...cA(p,P)],desc:[`2 séries de ${n} × 30 s à ${kmh(p.vma)} km/h`,'30 s de trot entre chaque, 2 min entre les séries']}}},
  {t:'Footing long',why:BG,b:(p,P)=>({steps:[...wA(p,P,false),
@@ -433,13 +442,13 @@ const wB=(p,P)=>[st('Marche rapide',120,P.walk,'walk',1,'On chauffe doucement.')
 const cB=(p,P,s=240)=>[st('Marche',s,P.walk-.5,'walk',1,'Bravo ! Respire, étire-toi après.')];
 const BARB_SEQ=[
  {t:'Test 2 km',test:true,why:'Mesurer ton niveau : toutes tes allures en découlent.'},
- {t:'Montées et footing',why:'Marcher en pente brûle autant qu’un footing, sans les chocs : le duo idéal pour perdre du poids.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
+ {t:'Montées et footing',why:'Marcher en pente dépense presque autant qu’un footing, avec bien moins de chocs : un bon duo pour perdre du poids.',b:(p,P)=>({steps:[st('Marche rapide',120,P.walk,'walk'),
    ...reps(3,i=>[st(`Montée ${i}/3`,240,P.walk,'hill',8,'Ne tiens pas les barres : bras qui balancent.'),st(`Footing ${i}/3`,240,p.ef,'run',1,'Tranquille.')]),...cB(p,P,180)],
    desc:['3 × (4 min de marche à 8 % + 4 min de footing)',`Footing à ${kmh(p.ef)} km/h`]})},
- {t:'30/30 brûle-graisses',why:'Les efforts courts et répétés font grimper la dépense, pendant et après la séance.',b:(p,P)=>({steps:[...wB(p,P),
+ {t:'30/30',why:'Des efforts courts et répétés : tu travailles plus fort sans t’épuiser, et tu gagnes en vitesse.',b:(p,P)=>({steps:[...wB(p,P),
    ...reps(2,j=>reps(8,i=>st(`Série ${j} · ${i}/8`,30,p.rapide,'fast',1,'Vite et souple.'),()=>st('Marche rapide',30,P.walk+.3,'walk')),()=>st('Marche',120,P.walk,'walk',1,'2 min entre les séries.')),...cB(p,P)],
    desc:[`2 séries de 8 × 30 s à ${kmh(p.rapide)} km/h`,'30 s de marche rapide entre chaque']})},
- {t:'Endurance douce',why:'Faire durer l’effort à faible intensité : on puise dans les graisses.',b:(p,P,cy)=>{const m=cy?25:22;return{steps:[st('Marche rapide',120,P.walk,'walk'),
+ {t:'Endurance douce',why:'Un effort que tu peux tenir longtemps et refaire souvent : c’est le total de la semaine qui compte.',b:(p,P,cy)=>{const m=cy?25:22;return{steps:[st('Marche rapide',120,P.walk,'walk'),
    st('Footing',m*60,p.ef,'run',1,'Tu dois pouvoir parler en courant.'),...cB(p,P,180)],desc:[`${m} min de footing à ${kmh(p.ef)} km/h (${pace(p.ef)})`]}}},
  {t:'Côtes alternées',why:'Le cœur monte en pente, les articulations sont épargnées.',b:(p,P)=>({steps:[...wB(p,P),
    ...reps(6,i=>[st(`Footing en côte ${i}/6`,60,p.ef-.5,'hill',4),st(`Marche raide ${i}/6`,60,P.walk-.5,'hill',10,'10 % : grandes enjambées.')]),
@@ -678,7 +687,7 @@ function restMsg(id){
     const mon=new Date(t);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
     if(ss.some(l=>l.ok&&!l.fun&&dayDiff(new Date(l.date+'T12:00'),mon)>=0)){const nx=new Date(mon);nx.setDate(nx.getDate()+7);
       return`Séance de la semaine faite, bravo ! La prochaine se débloque lundi ${nx.getDate()} ${nx.toLocaleDateString('fr-FR',{month:'long'})}. D’ici là, place à tes autres sports.`}}
-  if(ss.some(l=>l.date===dk&&!l.ok&&l.reason==='douleur'))return'Tu t’es arrêté(e) à cause d’une douleur aujourd’hui : repos. Reprends demain si tout va bien, sinon demande l’avis d’un médecin.';
+  if(S[id].log.some(l=>l.date===dk&&!l.ok&&l.reason==='douleur'))return'Tu t’es arrêté(e) à cause d’une douleur aujourd’hui : repos. Reprends demain si tout va bien, sinon demande l’avis d’un médecin.';
   if(ss.some(l=>l.date===dk))return P.kid?'Séance déjà faite aujourd’hui. Demain, c’est repos !':'Séance déjà faite aujourd’hui. La suivante t’attend dès demain.';
   /* Jour de repos obligatoire après une séance : seulement pour les enfants. */
   const y=new Date(t);y.setDate(y.getDate()-1);
@@ -712,7 +721,7 @@ function renderPick(){
 function renderNow(){
   const P=PEOPLE[who],s=S[who],c=current(who),seq=SEQ[who];
   const [rh,R]=resumeCard();let h=rh;
-  const goalLine=P.kid?`« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km${dayDiff(RACE,today())>0?` · dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}`:`Objectif : ${esc(P.goal)} · ${P.perWeek} séance${P.perWeek>1?'s':''} par semaine`;
+  const goalLine=P.kid?`« À Bou(t) de souffle pour Tiziana » · dimanche 28 mars 2027 · 1,5 km${dayDiff(RACE,today())>0?` · dans ${dayDiff(RACE,today())} jour${dayDiff(RACE,today())>1?'s':''}`:''}`:`Objectif : ${esc(P.goal)} · ${isRenfoUser(who)?'course et renfo en alternance, au moins un renfo par semaine':`${P.perWeek} séance${P.perWeek>1?'s':''} par semaine`}`;
   let left;
   if(c.end)left=`<div class="card cur"><h2>Programme terminé</h2><p>${esc(restMsg(who)||'Toutes les séances sont faites. Place à la course !')}</p></div>`;
   else{const X=build(who,c.idx,c.maint),rm=restMsg(who),N=seq.length;
@@ -733,7 +742,7 @@ function renderNow(){
 
 function renderPlan(){
   const P=PEOPLE[who],s=S[who],seq=SEQ[who],c=current(who);
-  let h=`<p class="mute" style="margin:12px 0 0">${P.kid?'15 séances jusqu’à la course, une par semaine au maximum (lundi → dimanche).':`${seq.length} séances, ${P.perWeek} par semaine, puis le cycle recommence avec tes nouvelles allures.`} L’ordre est imposé : chaque séance complète la précédente.</p><ol class="plan">`;
+  let h=`<p class="mute" style="margin:12px 0 0">${P.kid?'15 séances jusqu’à la course, une par semaine au maximum (lundi → dimanche).':`${seq.length} séances, ${isRenfoUser(who)?'en alternance avec le renfo':P.perWeek+' par semaine'}, puis le cycle recommence avec tes nouvelles allures.`} L’ordre est imposé : chaque séance complète la précédente.</p><ol class="plan">`;
   seq.forEach((d,i)=>{const done=P.kid?i<s.idx:i<s.idx,now=!c.end&&i===c.idx;
     h+=`<li class="${now?'now':''} ${!done&&!now?'lock':''}"><span class="n">${i+1}</span><span>${esc(d.t)}</span><span class="${done?'ok':'mute'}">${done?'Faite':now?'À faire':'Bloquée'}</span><span class="s">${esc(d.why)}</span></li>`});
   h+='</ol>';
@@ -987,8 +996,9 @@ function finish(ok,reason){
 function endPlayer(){$('bleP').hidden=true;if(!started)clearRun();document.body.classList.remove('playing');document.documentElement.classList.remove('playing');X=null;view='vNow';renderAll()}
 
 /* ================= Renfo (profil Romain uniquement) ================= */
-/* Contenu : programme musculation papier de Romain (séances A et B, quotidien), en 2 tours et en temps fixe pour tenir ~35 min.
-   Version haltères (prise de masse) : lourd surtout pour les jambes ; le soin du cou et des omoplates reste à l'élastique.
+/* Contenu : programme musculation papier de Romain (séances A et B réunies), 2 tours, 45 s par exercice, 40 min au plus.
+   Règle d'effort de sa feuille : tempo 2-1-3, s'arrêter à 2 ou 3 répétitions de l'échec.
+   Lourd : fessiers et cuisses. Par paliers : dos, pectoraux, bras, soulevé de terre. Léger : cou, omoplates, poignets.
    Interdits : shrug, rowing menton, développé nuque, superman. */
 const QUOTI_X=[['Activation du transverse',150,'Allongé, genoux pliés. Expire en rentrant le nombril, tiens 5 à 10 secondes, sans bloquer la respiration.'],
   ['Chin tuck',100,'Assis dos droit, recule le menton à l’horizontale, double menton, tiens 5 secondes. Sans baisser la tête.'],
@@ -1006,39 +1016,65 @@ const EXPRESS_X=[['Chin tuck',50,'Assis dos droit, recule le menton à l’horiz
   ['Isométrie du cou, derrière',30,'Mains derrière la tête, pousse à 50 % : 6 secondes, relâche.'],
   ['Activation bras gauche',45,'Bras gauche à l’horizontale, la main droite appuie, le bras gauche résiste : 6 secondes, 5 fois.']];
 const RENFO={
-  F:{t:'Renfo complet',sub:'Haut du dos, bas du dos et jambes, gainage, bras et poignets',
+  /* Champs d'un exercice : nom, durée (s), consigne, paire d'haltères ('L' lourde, 'l' légère), niveau de charge ('H' lourd, 'P' par paliers, 'Z' léger), conseil de charge.
+     Jambes et haut du corps alternent dans le premier circuit : chaque muscle récupère pendant que l'autre travaille, et le bas du dos n'enchaîne pas deux exercices lourds. */
+  F:{t:'Renfo complet',sub:'Jambes et fessiers, dos, gainage, bras et poignets',
     el:[{h:'Échauffement',x:[['Chat-vache',40,'À quatre pattes, arrondis le dos en expirant, creuse légèrement en inspirant.'],['Glissements au mur',40,'Dos, tête et bras au mur, coudes à 90°. Monte les bras sans perdre le contact, redescends coudes vers le bas.'],['Marche latérale à l’élastique',40,'Mini-bande aux genoux, demi-squat, pas chassés, genoux poussés vers l’extérieur. Aller-retour.']]},
-      {h:'Circuit haut du dos',tours:2,x:[['Rowing assis à l’élastique',45,'Assis jambes tendues, élastique sous les pieds. Tire vers le nombril, coudes le long du corps, retour lent.'],['Écarté en W à l’élastique',45,'Élastique devant le visage, coudes à hauteur d’épaules. Tire les coudes en arrière, mains près des oreilles.'],['Pompes + protraction',45,'Mains sur une table ou au sol, corps gainé, tête dans l’axe. En haut, pousse encore pour écarter les omoplates.'],['Tirage devant à l’élastique',45,'Bras tendus au-dessus de la tête. Écarte en descendant les coudes vers les côtes, l’élastique finit devant la poitrine, jamais derrière la nuque.']]},
-      {h:'Circuit bas du corps',tours:2,x:[['Soulevé de terre roumain à l’élastique',45,'Debout sur l’élastique. Bascule dos plat en reculant les fesses jusqu’à mi-tibia, remonte en serrant les fessiers.'],['Hip thrust élastique + ballon',45,'Haut du dos sur le canapé, élastique sur les hanches, ballon serré entre les genoux. Monte jusqu’à l’alignement épaules-genoux, tiens 2 secondes.'],['Squat à l’élastique',45,'Debout sur l’élastique, poignées aux épaules. Descends genoux vers l’extérieur, dos droit, remonte par les talons.'],['Gainage latéral, côté gauche',30,'Coude gauche sous l’épaule, corps aligné, tête dans l’axe. Sur les genoux, puis sur les pieds.'],['Gainage latéral, côté droit',30,'Coude droit sous l’épaule, corps aligné, tête dans l’axe.']]},
-      {h:'Circuit adducteurs et gainage',tours:2,x:[['Copenhague genou plié, gauche',30,'Genou du dessus plié à 90° sur une chaise basse, soulève le bassin. Jamais jambe tendue, stop si douleur à l’aine.'],['Copenhague genou plié, droit',30,'Même chose de l’autre côté. Genou plié, stop si douleur à l’aine.'],['Dead bug',45,'Sur le dos, bas du dos collé au sol. Descends lentement bras et jambe opposés, alterne.'],['Bird-dog',45,'À quatre pattes, bras et jambe opposés tendus, tiens 3 secondes, dos plat, regard au sol. Alterne.']]},
-      {h:'Circuit bras et poignets',tours:2,x:[['Curl biceps à l’élastique',45,'Debout sur l’élastique, coudes collés. Monte vers les épaules, redescends lentement.'],['Kickback triceps à l’élastique',45,'Élastique sous le pied, buste penché dos plat, coudes collés à 90°. Tends les bras vers l’arrière. Regard au sol.'],['Flexion des poignets',40,'Assis, avant-bras posés sur les cuisses, paumes vers le haut, élastique sous les pieds. Monte la main en pliant le poignet, redescends lentement. Très léger au début.'],['Extension des poignets',40,'Même position, paumes vers le bas. Relève le dos de la main, redescends lentement. Très léger.'],['Rotation externe deux mains',40,'Paumes vers le haut, coudes collés à 90°. Écarte les avant-bras sans décoller les coudes.']]}],
-    hal:[{h:'Échauffement',x:[['Chat-vache',40,'À quatre pattes, arrondis le dos en expirant, creuse légèrement en inspirant.'],['Glissements au mur',40,'Dos, tête et bras au mur, coudes à 90°. Monte les bras sans perdre le contact.'],['Marche latérale à l’élastique',40,'Mini-bande aux genoux, demi-squat, pas chassés, genoux poussés vers l’extérieur.']]},
-      {h:'Circuit jambes',tours:2,x:[['Soulevé de terre roumain aux haltères',45,'Haltères devant les cuisses. Bascule dos plat en reculant les fesses jusqu’à mi-tibia, remonte en serrant les fessiers. Épaules basses, jamais de haussement.','L'],['Squat goblet',45,'Un haltère tenu vertical contre la poitrine. Descends genoux vers l’extérieur, dos droit, remonte par les talons.','L'],['Hip thrust haltère',45,'Haut du dos sur le canapé, un haltère posé sur les hanches. Monte jusqu’à l’alignement épaules-genoux, tiens 2 secondes.','L']]},
-      {h:'Circuit haut du dos',tours:2,x:[['Rowing un bras, côté gauche',40,'Main et genou droits sur une chaise, dos plat. Tire l’haltère vers la hanche, épaule basse.','L'],['Rowing un bras, côté droit',40,'Main et genou gauches sur la chaise, dos plat. Tire l’haltère vers la hanche, épaule basse.','L'],['Développé couché au sol',45,'Allongé au sol, genoux pliés. Pousse les haltères vers le plafond, coudes à 45°, redescends jusqu’à ce que les coudes touchent le sol.','L'],['Écarté en W à l’élastique',45,'Élastique devant le visage, coudes à hauteur d’épaules. Tire les coudes en arrière.']]},
-      {h:'Circuit adducteurs et gainage',tours:2,x:[['Copenhague genou plié, gauche',30,'Genou du dessus plié sur une chaise basse, soulève le bassin. Stop si douleur à l’aine.'],['Copenhague genou plié, droit',30,'Même chose de l’autre côté.'],['Gainage latéral, côté gauche',30,'Coude gauche sous l’épaule, corps aligné, tête dans l’axe.'],['Gainage latéral, côté droit',30,'Coude droit sous l’épaule, corps aligné.'],['Dead bug',45,'Sur le dos, bas du dos collé au sol, bras et jambe opposés, lentement.']]},
-      {h:'Circuit bras et poignets',tours:2,x:[['Curl marteau',45,'Debout, paumes face à face, coudes collés. Monte et redescends lentement, sans balancer.','l'],['Kickback triceps',45,'Buste penché dos plat, coudes collés à 90°. Tends les bras vers l’arrière.','l'],['Flexion des poignets',40,'Assis, avant-bras sur les cuisses, paumes vers le haut, un haltère léger. Monte en pliant le poignet, redescends lentement. Trop lourd : fais-le à l’élastique.','l'],['Extension des poignets',40,'Même position, paumes vers le bas. Relève le dos de la main, redescends lentement. Très léger.','l']]}]},
-  Q:{t:'Quotidien · 12 min',sub:'Tous les jours, à ne jamais sauter',list:QUOTI_X},
+      {h:'Circuit jambes et dos',tours:2,x:[
+        ['Squat à l’élastique',45,'Debout sur l’élastique, poignées aux épaules. Descends genoux vers l’extérieur, dos droit, remonte par les talons.','','P','L’élastique tire aussi sur tes épaules : si tu le sens dans le cou, garde les mains aux hanches.'],
+        ['Rowing assis à l’élastique',45,'Assis, élastique sous les pieds, dos droit. Plie un peu les genoux si le bas du dos s’arrondit. Tire vers le nombril, coudes le long du corps, retour lent.','','P','Tire autant à gauche qu’à droite. Quand c’est facile, élastique plus dur.'],
+        ['Hip thrust élastique + ballon',45,'Haut du dos sur le canapé, élastique sur les hanches, ballon serré entre les genoux. Monte jusqu’à l’alignement épaules-genoux, tiens 2 secondes. Menton rentré, la tête ne part pas en arrière.','','H','L’exercice où tu peux mettre le plus dur : rien ne pèse sur ton cou. Double l’élastique si besoin.'],
+        ['Pompes + protraction',45,'Mains sur une table ou au sol, corps gainé, tête dans l’axe. En haut, pousse encore pour écarter les omoplates.','','P','Trop facile : mains plus bas, puis au sol.'],
+        ['Soulevé de terre roumain à l’élastique',45,'Debout sur l’élastique, nuque longue. Bascule dos plat en reculant les fesses jusqu’à mi-tibia, remonte en serrant les fessiers.','','P','Garde 3 répétitions en réserve, jamais à l’échec : c’est ton bas du dos qui travaille.'],
+        ['Tirage devant à l’élastique',45,'Bras tendus au-dessus de la tête. Écarte en descendant les coudes vers les côtes, l’élastique finit devant la poitrine, jamais derrière la nuque.','','P','Épaules loin des oreilles. Si ça tire dans le cou, allège.'],
+        ['Écarté en W à l’élastique',45,'Élastique devant le visage, coudes à hauteur d’épaules. Tire les coudes en arrière, mains près des oreilles.','','Z','C’est du soin pour tes omoplates, pas de la force : élastique léger, lentement.']]},
+      {h:'Circuit adducteurs et gainage',tours:2,x:[['Copenhague genou plié, gauche',30,'Genou du dessus plié à 90° sur une chaise basse, soulève le bassin. Jamais jambe tendue, stop si douleur à l’aine.'],['Copenhague genou plié, droit',30,'Même chose de l’autre côté. Genou plié, stop si douleur à l’aine.'],['Gainage latéral, côté gauche',30,'Coude gauche sous l’épaule, corps aligné, tête dans l’axe. Sur les genoux, puis sur les pieds.'],['Gainage latéral, côté droit',30,'Coude droit sous l’épaule, corps aligné, tête dans l’axe.'],['Dead bug',45,'Sur le dos, tête posée, bas du dos collé au sol. Descends lentement bras et jambe opposés, alterne.'],['Bird-dog',45,'À quatre pattes, bras et jambe opposés tendus, tiens 3 secondes, dos plat, regard au sol. Alterne.']]},
+      {h:'Circuit bras, poignets et omoplates',tours:2,x:[
+        ['Curl biceps à l’élastique',45,'Debout sur l’élastique, coudes collés. Monte vers les épaules, redescends lentement.','','P','Quand c’est facile, élastique plus dur.'],
+        ['Kickback triceps à l’élastique',45,'Élastique sous le pied, buste penché dos plat, regard au sol, coudes collés à 90°. Tends les bras vers l’arrière.','','P','Quand c’est facile, élastique plus dur.'],
+        ['Flexion des poignets',40,'Assis, avant-bras posés sur les cuisses, paumes vers le haut, élastique sous les pieds. Monte la main en pliant le poignet, redescends lentement.','','Z','Tes poignets sont fins, ça se renforce doucement.'],
+        ['Extension des poignets',40,'Même position, paumes vers le bas. Relève le dos de la main, redescends lentement.','','Z','Encore plus léger que la flexion.'],
+        ['Élévation en Y allongé',40,'Ventre au sol, front posé sur une serviette. Bras tendus en Y, pouces en haut : décolle les bras, pas la tête.','','Z','Sans poids : c’est le muscle qui soulage tes trapèzes.']]}],
+    hal:[{h:'Échauffement',x:[['Chat-vache',40,'À quatre pattes, arrondis le dos en expirant, creuse légèrement en inspirant.'],['Glissements au mur',40,'Dos, tête et bras au mur, coudes à 90°. Monte les bras sans perdre le contact, redescends coudes vers le bas.'],['Marche latérale à l’élastique',40,'Mini-bande aux genoux, demi-squat, pas chassés, genoux poussés vers l’extérieur. Aller-retour.']]},
+      {h:'Circuit jambes et dos',tours:2,tr:15,x:[
+        ['Squat goblet',45,'Un haltère tenu vertical contre la poitrine, coudes près du corps, épaules basses. Descends genoux vers l’extérieur, dos droit, remonte par les talons.','L','H','Cuisses et fessiers : charge sans hésiter tant que ton dos reste droit. Trop facile : descends en 4 secondes.'],
+        ['Rowing un bras, côté gauche',40,'Main et genou droits sur une chaise, dos plat, regard au sol. Tire l’haltère vers la hanche, épaule basse.','L','P','C’est ton bras gauche qui décide du poids.'],
+        ['Rowing un bras, côté droit',40,'Main et genou gauches sur la chaise, dos plat, regard au sol. Tire l’haltère vers la hanche, épaule basse.','L','P','Même poids et même nombre qu’à gauche, pas plus.'],
+        ['Hip thrust aux haltères',45,'Haut du dos sur le canapé, les deux haltères posés sur les hanches, tenus avec les mains. Monte jusqu’à l’alignement épaules-genoux, tiens 2 secondes. Menton rentré, la tête ne part pas en arrière.','L','H','L’exercice où tu peux mettre le plus lourd : rien ne pèse sur ton cou. Trop facile : une jambe à la fois.'],
+        ['Développé couché au sol',45,'Allongé au sol, genoux pliés, tête posée. Pousse les haltères vers le plafond, coudes à 45°. En haut, pousse encore un peu pour décoller les omoplates, puis redescends lentement.','L','P','Ton cou ne porte rien, mais c’est ton bras gauche qui décide du poids.'],
+        ['Soulevé de terre roumain aux haltères',45,'Haltères devant les cuisses, nuque longue. Bascule dos plat en reculant les fesses jusqu’à mi-tibia, remonte en serrant les fessiers. Épaules basses, jamais de haussement.','L','P','Garde 3 répétitions en réserve, jamais à l’échec. Si ton cou tire le lendemain, reviens à l’élastique pour celui-là.'],
+        ['Écarté en W à l’élastique',45,'Élastique devant le visage, coudes à hauteur d’épaules. Tire les coudes en arrière, mains près des oreilles.','','Z','C’est du soin pour tes omoplates, pas de la force : élastique léger, lentement.']]},
+      {h:'Circuit adducteurs et gainage',tours:2,x:[['Copenhague genou plié, gauche',30,'Genou du dessus plié à 90° sur une chaise basse, soulève le bassin. Jamais jambe tendue, stop si douleur à l’aine.'],['Copenhague genou plié, droit',30,'Même chose de l’autre côté. Genou plié, stop si douleur à l’aine.'],['Gainage latéral, côté gauche',30,'Coude gauche sous l’épaule, corps aligné, tête dans l’axe. Sur les genoux, puis sur les pieds.'],['Gainage latéral, côté droit',30,'Coude droit sous l’épaule, corps aligné, tête dans l’axe.'],['Dead bug',45,'Sur le dos, tête posée, bas du dos collé au sol. Descends lentement bras et jambe opposés, alterne.']]},
+      {h:'Circuit bras, poignets et omoplates',tours:2,x:[
+        ['Curl marteau',45,'Debout, paumes face à face, coudes collés. Monte et redescends lentement, sans balancer.','l','P','C’est lui qui donne la force de porter : monte dès que c’est facile.'],
+        ['Flexion des poignets',40,'Assis, avant-bras sur les cuisses, paumes vers le haut, un haltère léger dans chaque main. Monte en pliant le poignet, redescends lentement.','l','Z','Tes poignets sont fins : si c’est trop lourd, fais-le à l’élastique.'],
+        ['Extension des poignets',40,'Même position, paumes vers le bas. Relève le dos de la main, redescends lentement.','l','Z','Encore plus léger que la flexion : à l’élastique si besoin.'],
+        ['Élévation en Y allongé',40,'Ventre au sol, front posé sur une serviette. Bras tendus en Y, pouces en haut : décolle les bras, pas la tête.','','Z','Sans poids : c’est le muscle qui soulage tes trapèzes.']]}]},
+  Q:{t:'Quotidien · 12 min',sub:'La version complète',list:QUOTI_X},
+  E:{t:'Quotidien court · 4 min',sub:'Les jours sans temps',list:EXPRESS_X},
   N:{t:'Cou du soir · 5 min',sub:'Mobilité et étirements doux, même sans sport',
-    list:[['Rotations lentes de la tête',45,'Tourne doucement la tête à gauche puis à droite, dans l’amplitude confortable, sans forcer en fin de mouvement.'],
-      ['Inclinaisons douces',45,'Oreille vers l’épaule, d’un côté puis de l’autre, épaules bien basses.'],
-      ['Étirement du trapèze, côté gauche',40,'Penche l’oreille droite vers l’épaule droite. La main droite peut se poser sur la tête, juste son poids, sans tirer.'],
-      ['Étirement du trapèze, côté droit',40,'Penche l’oreille gauche vers l’épaule gauche, juste le poids de la main, sans tirer.'],
-      ['Étirement de l’élévateur, côté gauche',35,'Tourne la tête à droite et regarde vers ton aisselle droite. Étirement doux derrière le cou à gauche.'],
-      ['Étirement de l’élévateur, côté droit',35,'Tourne la tête à gauche et regarde vers ton aisselle gauche.'],
-      ['Ouverture des pectoraux à la porte',40,'Avant-bras contre l’encadrement d’une porte, avance doucement le buste.'],
-      ['Respiration ventrale',40,'Assis ou allongé, épaules et mâchoire relâchées. Inspire par le ventre, expire lentement.']]}
+    list:[['Rotations lentes de la tête',35,'Tourne doucement la tête à gauche puis à droite, dans l’amplitude confortable, sans forcer en fin de mouvement. Vertige ou fourmillements dans un bras : arrête.'],
+      ['Rotations du haut du dos',45,'Assis au bord d’une chaise, bras croisés sur la poitrine. Tourne le buste à gauche puis à droite, lentement. La tête suit le buste, elle ne va pas plus loin que lui.'],
+      ['Extension du haut du dos',35,'Assis contre le dossier, mains derrière la tête pour la soutenir, coudes ouverts. Ouvre la poitrine vers le haut, menton rentré, sans casser la nuque. Reviens et recommence.'],
+      ['Étirement du trapèze, côté gauche',30,'Penche l’oreille droite vers l’épaule droite, juste le poids de la tête, sans tirer avec la main.'],
+      ['Étirement du trapèze, côté droit',30,'Penche l’oreille gauche vers l’épaule gauche, juste le poids de la tête, sans tirer.'],
+      ['Étirement de l’élévateur, côté gauche',30,'Tourne la tête à droite et regarde vers ton aisselle droite. Étirement doux derrière le cou à gauche.'],
+      ['Étirement de l’élévateur, côté droit',30,'Tourne la tête à gauche et regarde vers ton aisselle gauche.'],
+      ['Respiration ventrale',30,'Assis ou allongé, épaules et mâchoire relâchées. Inspire par le ventre, expire lentement.']]}
 };
 const RF_DAILY=['quoti','cou'];
 const isRenfoUser=id=>id==='romain'||!!(PEOPLE[id]&&PEOPLE[id].cfg&&PEOPLE[id].cfg.legacy==='romain');
 const PAIR={L:'la paire lourde',l:'la paire légère'};
+const LV={el:{H:'Élastique dur',P:'Monte par paliers',Z:'Reste léger'},hal:{H:'Charge lourd',P:'Monte par paliers',Z:'Reste léger'}};
+const lvTxt=(m,k)=>(LV[m]||LV.el)[k]||'';
 function renfoSteps(k,mode){const R=RENFO[k],st=[];const hal=mode==='hal';const tr=10;
-  const ex=(a,ph)=>st.push({n:a[0],d:a[1],c:a[2],p:a[3]||'',ph});const rest=(d,c)=>st.push({n:'Repos',d,c:c||'',rest:true});
+  const ex=(a,ph)=>st.push({n:a[0],d:a[1],c:a[2],p:a[3]||'',lv:a[4]||'',tip:a[5]||'',ph});const rest=(d,c)=>st.push({n:'Repos',d,c:c||'',rest:true});
   if(R.list){R.list.forEach((a,i)=>{if(i)rest(8);ex(a,'')});return st}
   let pair='';
   for(const P of R[hal?'hal':'el']){const T=P.tours||1;
     for(let t=1;t<=T;t++){P.x.forEach((a,i)=>{
-        if(a[3]&&a[3]!==pair){const first=!pair;pair=a[3];st.push({n:first?'Prépare '+PAIR[pair]:'Change pour '+PAIR[pair],d:30,c:'Règle tes haltères. Pause si tu as besoin de plus de temps.',rest:true,load:true})}
-        else if(st.length&&!st[st.length-1].rest)rest(tr);
+        if(a[3]&&a[3]!==pair){const first=!pair;pair=a[3];st.push({n:first?'Prépare '+PAIR[pair]:'Change pour '+PAIR[pair],d:30,c:first?'Règle-la sur ton exercice le plus faible, souvent le développé ou le rowing à gauche. Ramasse les haltères genoux pliés, dos plat. Pause si tu as besoin de plus de temps.':'Pause si tu as besoin de plus de temps.',rest:true,load:true})}
+        else if(st.length&&!st[st.length-1].rest)rest(P.tr||tr);
         ex(a,P.h+(T>1?` · tour ${t} sur ${T}`:''))});
       const r=P.rest!=null?P.rest:(T>1?(hal?30:20):0);if(r)rest(r,'Fin du tour : souffle.');}
   }
@@ -1048,50 +1084,53 @@ function renfoSteps(k,mode){const R=RENFO[k],st=[];const hal=mode==='hal';const 
 const renfoDur=(k,m)=>renfoSteps(k,m).reduce((a,s)=>a+s.d,0);
 const isMainRenfo=l=>l.alc==='renfo';
 const isCourse=l=>l.ok&&!isMainRenfo(l)&&!RF_DAILY.includes(l.alc);
-/* Alternance sans jour fixe : course, B, course, A… + 48 h entre deux renfos. */
-function nextMain(id){const L=S[id].log.filter(l=>l.ok&&!RF_DAILY.includes(l.alc));const last=L[L.length-1];
-  const lastR=[...L].reverse().find(isMainRenfo);const rk='F';
+/* Sans jour fixe : course et renfo alternent, 48 h entre deux renfos, et au moins un renfo tous les 7 jours
+   (en dessous d'une séance par semaine, on ne garde plus son muscle). plus=1 : la séance d'après, vue de demain. */
+function nextMain(id,plus=0){const L=S[id].log.filter(l=>l.ok&&!RF_DAILY.includes(l.alc));const last=L[L.length-1];
+  const lastR=[...L].reverse().find(isMainRenfo),rk='F',d=lastR?dayDiff(today(),new Date(lastR.date+'T12:00'))+plus:99;
   let type=last&&isMainRenfo(last)?'course':'renfo',note='';
-  const y=new Date(today());y.setDate(y.getDate()-1);
-  if(type==='renfo'&&lastR&&lastR.date>=dkey(y)){type='course';note='Moins de 48 h depuis ton dernier renfo : place à la course.'}
-  const easy=!!(lastR&&lastR.date===dkey(y));
-  return{type,rk,note,easy}}
+  if(d<2){if(type==='renfo')note='Moins de 48 h depuis ton dernier renfo : place à la course.';type='course'}
+  else if(d>=7&&d<99){if(type==='course')note=`Ton dernier renfo date de ${d} jours : il passe en premier, c’est lui qui garde ton muscle.`;type='renfo'}
+  return{type,rk,note,easy:d===1}}
+/* Dernier ressenti dans cette version : il dit si on monte la charge. */
+const lastFl=(id,m)=>{const l=[...S[id].log].reverse().find(x=>x.ok&&isMainRenfo(x)&&x.mode===m&&x.fl);return l?{facile:'La dernière fois : facile. Monte d’un cran aujourd’hui.',bien:'La dernière fois : bien. Garde la même charge, ou monte un peu sur les jambes.',dur:'La dernière fois : dur. Garde la même charge.'}[l.fl]||'':m==='hal'?'Première fois : commence plus léger, avec 3 ou 4 répétitions en réserve.':''};
 function renfoCard(id){
   const t=dkey(today()),dow=today().getDay(),L=S[id].log;
-  const doneMain=L.filter(l=>l.ok&&l.date===t&&!RF_DAILY.includes(l.alc)),renfoToday=doneMain.some(isMainRenfo);
+  const doneMain=L.filter(l=>l.ok&&l.date===t&&!RF_DAILY.includes(l.alc)),renfoToday=doneMain.some(isMainRenfo),pain=L.some(l=>!l.ok&&l.date===t&&l.reason==='douleur');
   const doneQ=renfoToday||L.some(l=>l.ok&&l.date===t&&l.alc==='quoti'),doneN=L.some(l=>l.ok&&l.date===t&&l.alc==='cou');
-  const nm=nextMain(id),R=RENFO[nm.rk];
+  const nm=nextMain(id,doneMain.length?1:0),R=RENFO[nm.rk];
   let h='<div class="card today"><h3 class="colh" style="margin-top:0">Aujourd’hui</h3>';
   if(doneMain.length)h+=`<p class="big">✔ ${esc(doneMain[doneMain.length-1].title)} : c’est fait pour aujourd’hui.</p><p class="mute" style="margin:4px 0 0">La prochaine fois : ${nm.type==='course'?'course':esc(R.t)}.</p>`;
+  else if(pain)h+='<p class="big">Repos aujourd’hui</p><p class="mute" style="margin:4px 0 0">Tu t’es arrêté à cause d’une douleur. Reprends demain si tout va bien. Si elle descend dans un bras ou une jambe, ou si elle revient, vois un médecin avant de reprendre.</p>';
   else{
     if(dow===3)h+='<div class="banner">Mercredi, c’est krav maga : si tu y vas ce soir, le quotidien suffit.</div>';
     if(nm.note)h+=`<div class="banner">${esc(nm.note)}</div>`;
-    if(nm.type==='course')h+=`<p class="big">À faire : <b>course</b></p>${nm.easy?'<p class="mute" style="margin:4px 0 0">Lendemain de renfo : course à intensité réduite. Prends l’Express en douce, ou ralentis un peu ta séance.</p>':''}<p class="mute" style="margin:4px 0 8px">Ta séance du programme t’attend juste en dessous.</p><button id="rfOther" class="lnk">Plutôt du renfo aujourd’hui ? ${esc(R.t)}</button>`;
-    else h+=`<p class="big">À faire : <b>${esc(R.t)}</b></p><p class="mute" style="margin:4px 0 8px">${esc(R.sub)} · ≈ ${Math.round(renfoDur(nm.rk,'el')/60)} min, quotidien compris.</p><button class="go" id="rfGo">Commencer le renfo</button><button id="rfAlt" class="lnk">Plutôt la course aujourd’hui ? Elle est juste en dessous.</button>`;
+    if(nm.type==='course')h+=`<p class="big">À faire : <b>course</b></p>${nm.easy?'<p class="mute" style="margin:4px 0 0">Lendemain de renfo : course à intensité réduite. Prends l’Express en douce, ou ralentis un peu ta séance.</p>':''}<p class="mute" style="margin:4px 0 8px">Ta séance du programme t’attend juste en dessous.</p>${nm.easy?'':`<button id="rfOther" class="lnk">Plutôt du renfo aujourd’hui ? ${esc(R.t)}</button>`}`;
+    else h+=`<p class="big">À faire : <b>${esc(R.t)}</b></p><p class="mute" style="margin:4px 0 8px">${esc(R.sub)} · ≈ ${Math.round(renfoDur(nm.rk,'el')/60)} min, quotidien court compris.</p><button class="go" id="rfGo">Commencer le renfo</button><button id="rfAlt" class="lnk">Plutôt la course aujourd’hui ? Elle est juste en dessous.</button>`;
   }
-  h+=`<div class="cerv"><div><b>Quotidien · 12 min</b><span class="mute">${renfoToday?'✔ Inclus dans ton renfo du jour':doneQ?'✔ Fait aujourd’hui':'Tous les jours, à ne jamais sauter'}</span></div><button id="rfQ">${doneQ?'Refaire':'Faire'}</button></div>`;
+  h+=`<div class="cerv"><div><b>Quotidien</b><span class="mute">${renfoToday?'✔ Inclus dans ton renfo du jour':doneQ?'✔ Fait aujourd’hui':'Mieux vaut 4 min chaque jour que 12 de temps en temps.'}</span></div><div class="cerv2"><button id="rfE">4 min</button><button id="rfQ">12 min</button></div></div>`;
   h+=`<div class="cerv"><div><b>Cou du soir · 5 min</b><span class="mute">${doneN?'✔ Fait ce soir':'Mobilité douce, même sans sport'}</span></div><button id="rfN">${doneN?'Refaire':'Faire'}</button></div>`;
-  h+=`<details class="rfd"><summary>Voir les exercices</summary>${['F'].map(k=>['el','hal'].map(m=>{const P=RENFO[k];return`<h4>${esc(P.t)} · ${m==='el'?'élastique':'haltères'} · ≈ ${Math.round(renfoDur(k,m)/60)} min</h4>${P[m].map(p=>`<p class="mute" style="margin:6px 0 2px">${esc(p.h)}${p.tours?` · ${p.tours} tours`:''}</p><ul>${p.x.map(a=>`<li><b>${esc(a[0])}</b> (${a[1]} s${a[3]?', '+(a[3]==='L'?'lourd':'léger'):''}) : ${esc(a[2])}</li>`).join('')}</ul>`).join('')}`}).join('')).join('')}
-  ${['Q','N'].map(k=>`<h4>${esc(RENFO[k].t)}</h4><ul>${RENFO[k].list.map(a=>`<li><b>${esc(a[0])}</b> (${a[1]} s) : ${esc(a[2])}</li>`).join('')}</ul>`).join('')}
+  h+=`<details class="rfd"><summary>Voir les exercices</summary>${['F'].map(k=>['el','hal'].map(m=>{const P=RENFO[k];return`<h4>${esc(P.t)} · ${m==='el'?'élastique':'haltères'} · ≈ ${Math.round(renfoDur(k,m)/60)} min</h4>${P[m].map(p=>`<p class="mute" style="margin:6px 0 2px">${esc(p.h)}${p.tours?` · ${p.tours} tours`:''}</p><ul>${p.x.map(a=>`<li><b>${esc(a[0])}</b> (${a[1]} s) : ${esc(a[2])}${a[4]?` <i class="lv${a[4]}">${esc(lvTxt(m,a[4]))}.</i> ${esc(a[5]||'')}`:''}</li>`).join('')}</ul>`).join('')}`}).join('')).join('')}
+  ${['Q','E','N'].map(k=>`<h4>${esc(RENFO[k].t)}</h4><ul>${RENFO[k].list.map(a=>`<li><b>${esc(a[0])}</b> (${a[1]} s) : ${esc(a[2])}</li>`).join('')}</ul>`).join('')}
   <p class="mute">Avant chaque exercice : grandis-toi, recule légèrement la tête, épaules basses. Douleur qui descend dans un bras ou une jambe : arrêt immédiat. Interdits : shrug, rowing menton, développé nuque, superman. Faiblesse du bras, fourmillements ou engourdissement qui persistent : consulte un médecin. Programme à faire valider par ton ostéo ou un kiné, surtout pour les cervicales.</p></details></div>`;
   return h}
 function bindRenfoCard(id){const nm=nextMain(id);const go=k=>openRenfo(id,k);
   if($('rfGo'))$('rfGo').onclick=()=>go(nm.rk);if($('rfOther'))$('rfOther').onclick=()=>go(nm.rk);
   if($('rfAlt'))$('rfAlt').onclick=()=>{const b=$('bGo');if(b)b.scrollIntoView({behavior:'smooth',block:'center'})};
-  $('rfQ').onclick=()=>go('Q');$('rfN').onclick=()=>go('N')}
+  $('rfE').onclick=()=>go('E');$('rfQ').onclick=()=>go('Q');$('rfN').onclick=()=>go('N')}
 /* Lecteur : temps fixe par exercice, enchaînement automatique, annonces vocales, bips, grosse pause. */
 let RF=null;
 function openRenfo(id,k){const daily=!!RENFO[k].list;RF={id,k,mode:daily?'':null,steps:daily?renfoSteps(k):[],i:0,t0:0,left:0,run:false,t:null,startAt:0};
-  view='vRenfo';showView('vRenfo');document.body.classList.add('playing');scrollTo(0,0);
-  $('rfTitle').textContent=RENFO[k].t;$('rfMode').hidden=daily;$('rfMain').hidden=!daily;$('rfStart').hidden=false;$('rfCtl').hidden=true;$('rfAb').hidden=true;$('rfEnd').hidden=true;$('rfPainP').hidden=true;
-  if(!daily){$('rfDurEl').textContent='≈ '+Math.round(renfoDur(k,'el')/60)+' min';$('rfDurHal').textContent='≈ '+Math.round(renfoDur(k,'hal')/60)+' min'}
+  view='vRenfo';showView('vRenfo');document.body.classList.add('playing','renfo');scrollTo(0,0);
+  $('rfTitle').textContent=RENFO[k].t;$('rfMode').hidden=daily;$('rfMain').hidden=!daily;$('rfStart').hidden=false;$('rfPause').hidden=false;$('rfCtl').hidden=true;$('rfAb').hidden=true;$('rfEnd').hidden=true;$('rfPainP').hidden=true;
+  if(!daily){$('rfDurEl').textContent='≈ '+Math.round(renfoDur(k,'el')/60)+' min';$('rfDurHal').textContent='≈ '+Math.round(renfoDur(k,'hal')/60)+' min';for(const m of ['el','hal']){const e=$('rfLast_'+m),x=lastFl(id,m);e.textContent=x;e.hidden=!x}}
   $('rfVoice').textContent='Voix : '+(voiceOn?'oui':'non');drawRenfo()}
 function rfPickMode(m){RF.mode=m;RF.steps=renfoSteps(RF.k,m);$('rfMode').hidden=true;$('rfMain').hidden=false;$('rfTitle').textContent=RENFO[RF.k].t+(m==='hal'?' · haltères':' · élastique');drawRenfo()}
 function rfStep(){return RF.steps[RF.i]}
 function rfNextEx(j){for(let x=j;x<RF.steps.length;x++)if(!RF.steps[x].rest)return RF.steps[x];return null}
 function rfAnnounce(){const s=rfStep();if(!s)return;
   if(s.load)speak(`${s.n}, ${s.d} secondes.`,true);
-  else if(s.rest){const nx=rfNextEx(RF.i+1);speak(s.d>=20?`Repos, ${s.d} secondes.${nx?' Ensuite : '+nx.n+'.':''}`:(nx?'Ensuite : '+nx.n+'.':'Repos.'),true)}
+  else if(s.rest){const nx=rfNextEx(RF.i+1),hint=nx&&nx.lv&&!(RF.seen&&RF.seen.has(nx.n))?' '+lvTxt(RF.mode,nx.lv)+'.':'';speak(s.d>=20?`Repos, ${s.d} secondes.${nx?' Ensuite : '+nx.n+'.'+hint:''}`:(nx?'Ensuite : '+nx.n+'.'+hint:'Repos.'),true)}
   else{RF.seen=RF.seen||new Set();const first=!RF.seen.has(s.n);RF.seen.add(s.n);speak(`${s.n}, ${s.d} secondes${s.p?', avec '+PAIR[s.p]:''}.${first?' '+s.c:''}`,true)}}
 /* La consigne complète n'est lue qu'au premier passage ; ensuite, juste le nom (elle reste affichée à l'écran). */
 function rfGo(i){RF.i=i;const s=rfStep();if(!s){rfDone();return}RF.left=s.d*1000;RF.t0=performance.now();RF.beeped=0;rfAnnounce();drawRenfo()}
@@ -1101,20 +1140,20 @@ function rfTick(){if(!RF||!RF.run)return;const now=performance.now();RF.left-=no
 function drawRenfo(){if(!RF||!RF.steps.length)return;const s=rfStep()||{n:'',d:0,c:''},nEx=RF.steps.filter(x=>!x.rest).length,cur=RF.steps.slice(0,RF.i+1).filter(x=>!x.rest).length;
   const left=RF.left||s.d*1000;
   $('rfPh').textContent=s.rest?'':(s.ph||'');$('rfName').textContent=s.n;$('rfCue').textContent=s.c||'';$('rfName').classList.toggle('rest',!!s.rest);
-  $('rfSay').hidden=!s.c||!!s.rest||!$('rfStart').hidden;$('rfLoad').textContent=s.p&&!s.rest?(s.p==='L'?'Paire lourde':'Paire légère'):'';$('rfLoad').hidden=!(s.p&&!s.rest);
+  $('rfSay').hidden=!s.c||!!s.rest||!$('rfStart').hidden;{const t=s.rest?'':[lvTxt(RF.mode,s.lv),s.p?(s.p==='L'?'paire lourde':'paire légère'):''].filter(Boolean).join(' · ');$('rfLoad').textContent=t;$('rfLoad').hidden=!t;$('rfLoad').className='pill lv'+(s.lv||'');$('rfTip').textContent=s.rest?'':s.tip||'';$('rfTip').hidden=!!s.rest||!s.tip}
   $('rfClock').textContent=mmss(Math.max(0,Math.ceil(left/1000)));$('rfCount').textContent=`Exercice ${Math.max(1,cur)} sur ${nEx}`;
   const nx=rfNextEx(RF.i+1);$('rfNext').innerHTML=nx?`Ensuite : <b>${esc(nx.n)}</b>`:'Dernier exercice';
   const tot=RF.steps.reduce((a,x)=>a+x.d,0),done=RF.steps.slice(0,RF.i).reduce((a,x)=>a+x.d,0)+(s.d-Math.max(0,left/1000));$('rfBar').style.width=Math.min(100,done/tot*100)+'%';
   $('rfRem').textContent='Reste '+mmss(Math.max(0,Math.round(tot-done)));$('rfPause').textContent=RF.run?'Pause':'Reprendre';$('rfPause').classList.toggle('paused',!RF.run&&$('rfStart').hidden)}
 function rfStop(){if(!RF)return;RF.run=false;clearInterval(RF.t)}
 function rfPlay(){RF.run=true;RF.t0=performance.now();clearInterval(RF.t);RF.t=setInterval(rfTick,200)}
-function rfDone(){rfStop();beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak(RF.k==='Q'||RF.k==='N'?'C’est fait. Bien joué.':'Séance de renfo terminée, bravo ! Pense à boire de l’eau.',true);
-  $('rfMain').hidden=true;$('rfCtl').hidden=true;$('rfAb').hidden=true;$('rfEnd').hidden=false;$('rfEndT').textContent=RF.k==='Q'?'Quotidien fait ✔':RF.k==='N'?'Cou du soir fait ✔':'Renfo terminé, bravo ✔'}
-function rfSave(feel,ok,reason){const R=RENFO[RF.k],min=Math.round((Date.now()-RF.startAt)/6000)/10,kind=RF.k==='Q'?'quoti':RF.k==='N'?'cou':'renfo';
+function rfDone(){rfStop();beep(880,.15);setTimeout(()=>beep(1320,.4),200);speak(RENFO[RF.k].list?'C’est fait. Bien joué.':'Séance de renfo terminée, bravo ! Pense à boire de l’eau.',true);
+  $('rfMain').hidden=true;$('rfCtl').hidden=true;$('rfAb').hidden=true;$('rfEnd').hidden=false;$('rfEndT').textContent=RF.k==='Q'||RF.k==='E'?'Quotidien fait ✔':RF.k==='N'?'Cou du soir fait ✔':'Renfo terminé, bravo ✔'}
+function rfSave(feel,ok,reason){const R=RENFO[RF.k],min=Math.round((Date.now()-RF.startAt)/6000)/10,kind=RF.k==='Q'||RF.k==='E'?'quoti':RF.k==='N'?'cou':'renfo';
   const rec={date:dkey(today()),idx:-1,title:R.t,ok,reason:reason||'',km:0,min,hard:false,tm:false,feel:null,fl:feel||null,pts:0,kind,alc:kind};
   if(kind==='renfo'){rec.rk=RF.k;rec.mode=RF.mode}
   S[RF.id].log.push(rec);touch(RF.id);push(RF.id,rec)}
-function rfExit(){rfStop();try{speechSynthesis.cancel()}catch(e){}RF=null;document.body.classList.remove('playing');view='vNow';renderAll();scrollTo(0,0)}
+function rfExit(){rfStop();try{speechSynthesis.cancel()}catch(e){}RF=null;document.body.classList.remove('playing','renfo');view='vNow';renderAll();scrollTo(0,0)}
 function bindRenfoPlayer(){
   $('rfEl').onclick=()=>rfPickMode('el');$('rfHal').onclick=()=>rfPickMode('hal');$('rfBack').onclick=()=>rfExit();
   $('rfStart').onclick=()=>{ensureAudio();keepAwake();$('rfStart').hidden=true;$('rfCtl').hidden=false;RF.startAt=Date.now();rfPlay();rfGo(0)};
@@ -1122,15 +1161,15 @@ function bindRenfoPlayer(){
   $('rfNextB').onclick=()=>rfGo(RF.i+1);
   $('rfPrevB').onclick=()=>{let j=RF.i-1;while(j>0&&RF.steps[j].rest)j--;rfGo(Math.max(0,j))};
   $('rfPain').onclick=()=>{rfStop();speak('On arrête. Repose-toi.',true);rfSave(null,false,'douleur');$('rfMain').hidden=true;$('rfCtl').hidden=true;$('rfEnd').hidden=true;$('rfAb').hidden=true;$('rfPainP').hidden=false};
-  $('rfQuit').onclick=()=>{RF.wasRun=RF.run;rfStop();drawRenfo();$('rfAb').hidden=false;$('rfAb').scrollIntoView({behavior:'smooth',block:'center'})};
-  $('rfAbNo').onclick=()=>{$('rfAb').hidden=true;if(RF.wasRun)rfPlay();drawRenfo()};
+  $('rfQuit').onclick=()=>{RF.wasRun=RF.run;rfStop();drawRenfo();$('rfPause').hidden=true;$('rfAb').hidden=false;$('rfAb').scrollIntoView({behavior:'smooth',block:'center'})};
+  $('rfAbNo').onclick=()=>{$('rfAb').hidden=true;$('rfPause').hidden=false;if(RF.wasRun)rfPlay();drawRenfo()};
   $('rfAbYes').onclick=()=>{$('rfAb').hidden=true;rfExit()};
   for(const b of document.querySelectorAll('#rfEnd [data-fl]'))b.onclick=()=>{rfSave(b.dataset.fl,true);rfExit()};
   $('rfPainOk').onclick=()=>{$('rfPainP').hidden=true;rfExit()};
-  $('rfSay').onclick=()=>{const s=rfStep();if(!s||!s.c)return;if(!voiceOn){voiceOn=true;try{localStorage.setItem(VK,'1')}catch(e){}$('rfVoice').textContent='Voix : oui'}speak(s.n+'. '+s.c,true)};
+  $('rfSay').onclick=()=>{const s=rfStep();if(!s||!s.c)return;if(!voiceOn){voiceOn=true;try{localStorage.setItem(VK,'1')}catch(e){}$('rfVoice').textContent='Voix : oui'}speak(s.n+'. '+s.c+(s.tip?' '+s.tip:''),true)};
   $('rfVoice').onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem(VK,voiceOn?'1':'0')}catch(e){}$('rfVoice').textContent='Voix : '+(voiceOn?'oui':'non');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}}}
 
-bindRenfoPlayer();window.__rfDbg={renfoDur,renfoSteps,get RF(){return RF},rfGo};
+bindRenfoPlayer();
 /* ================= fin de séance et ressenti ================= */
 const FEEL=[['Trop facile','#2e9e5b',8],['Facile','#7bb661',5],['Bien','#d9b23a',0],['Dur','#e2862b',-5],['Trop dur','#c8102e',-8]];
 const face=(c,m)=>`<svg viewBox="0 0 40 40" width="46" height="46" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="${c}"/><circle cx="14" cy="16" r="2.6" fill="#fff"/><circle cx="26" cy="16" r="2.6" fill="#fff"/><path d="M12 ${26-m/2} Q20 ${26+m} 28 ${26-m/2}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
@@ -1464,7 +1503,7 @@ function renderNew(){
    <label>Objectif principal</label><div class="chips" data-f="prog"><button type="button" data-v="reprise">Reprendre après une pause</button><button type="button" data-v="perte">Perdre du poids</button><button type="button" data-v="5k">Courir 5 km en 30 min</button><button type="button" data-v="10k">Courir 10 km en 1 h</button>${kidOk?'<button type="button" data-v="enfant">Course enfant (Tiziana)</button>':''}</div>
    <div id="nKgBox"><div class="two"><div><label for="nKg">Poids actuel (kg)</label><input id="nKg" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div>
    <div><label for="nGoal">Poids visé (kg, facultatif)</label><input id="nGoal" type="number" inputmode="decimal" step="0.1" min="30" max="250"></div></div>
-   <p class="note">Le poids sert à estimer les calories. <b>Cette appli ne remplace pas un avis médical</b> : avant de viser une perte de poids, parles-en à ton médecin. Une perte saine, c’est <b>0,5 kg par semaine au maximum</b>. <span id="nGoalTxt"></span></p></div>
+   <p class="note">Le poids sert à estimer les calories. <b>Cette appli ne remplace pas un avis médical</b> : avant de viser une perte de poids, parles-en à ton médecin. Une perte saine, c’est <b>0,5 kg par semaine au maximum</b>, et elle vient surtout de l’alimentation : le tapis n’en fait qu’une partie. <span id="nGoalTxt"></span></p></div>
    <label>Séances par semaine</label><div class="chips" data-f="perWeek"><button type="button" data-v="1">1</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button></div>
    <label>Durée d’une séance</label><div class="chips" data-f="minutes"><button type="button" data-v="20">20 min</button><button type="button" data-v="30">30 min</button><button type="button" data-v="45">45 min</button></div>
    <label>Ton niveau aujourd’hui</label><div class="chips col" data-f="level">${Object.entries(LEVELS).map(([k,v])=>`<button type="button" data-v="${k}">${v}</button>`).join('')}</div>
