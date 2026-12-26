@@ -84,6 +84,7 @@ body.picking .tabs{display:none}
 .rfd{margin-top:10px;font-size:14px}.rfd summary{cursor:pointer;color:var(--accent,#1f6feb)}.rfd h4{margin:12px 0 2px}.rfd ul{margin:0;padding-left:18px}.rfd li{margin:3px 0}
 .rfp .rfn{font-size:28px;margin:4px 0 0}.rfp .rfn.rest{color:var(--ok,#2e9e5b)}.rfc{font:700 88px/1 Barlow,sans-serif;text-align:center;margin:8px 0;font-variant-numeric:tabular-nums}.rfcue{font-size:17px;min-height:3em}
 .rfp .bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.rfp .bar i{display:block;height:100%;background:var(--stop);width:0}
+.rfsay{width:100%;min-height:44px;font-size:15px;margin:0 0 10px;background:transparent!important;border:1px solid var(--line)!important;color:inherit!important}
 .pc3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#rfCtl .pc{margin-top:8px}.rfpause{width:100%;font-size:26px!important;min-height:84px!important;margin-top:12px}.rfpause.paused{background:var(--ok,#2e9e5b)!important;color:#fff!important}
 #rfMode .alcb{width:100%;margin-top:10px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:14px;min-height:0}#rfMode .alcb b{font:800 22px/1.1 "Barlow Condensed",sans-serif}#rfMode .alcb span{font-size:14px;font-weight:400}
 .pickOut{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}.pickOut button{min-height:42px;padding:6px 14px;font-size:15px}
@@ -270,7 +271,7 @@ code{overflow-wrap:anywhere}
       <button class="alcb" id="rfEl"><b>Élastique</b><span>Ton programme, en 2 tours · <i id="rfDurEl"></i></span></button>
       <button class="alcb" id="rfHal"><b>Haltères · prise de masse</b><span>Plus lourd, surtout les jambes ; le cou et les omoplates restent à l’élastique · <i id="rfDurHal"></i></span></button>
       <button class="lnk" id="rfBack">‹ Retour</button></div>
-    <div id="rfMain"><p class="mute" id="rfPh" style="margin:10px 0 0"></p><h2 id="rfName" class="rfn"></h2><span class="pill" id="rfLoad" hidden></span><div class="rfc" id="rfClock">0:00</div><p id="rfCue" class="rfcue"></p>
+    <div id="rfMain"><p class="mute" id="rfPh" style="margin:10px 0 0"></p><h2 id="rfName" class="rfn"></h2><span class="pill" id="rfLoad" hidden></span><div class="rfc" id="rfClock">0:00</div><p id="rfCue" class="rfcue"></p><button id="rfSay" class="rfsay" type="button">🔊 Réexpliquer la consigne</button>
     <p class="mute" id="rfCount" style="margin:0"></p><p id="rfNext" style="margin:4px 0 0"></p>
     <button class="go" id="rfStart">Démarrer</button></div>
     <div id="rfCtl" hidden><button class="full rfpause" id="rfPause">Pause</button><div class="pc"><button id="rfPrevB">‹ Précédent</button><button id="rfNextB">Suivant ›</button></div>
@@ -1107,7 +1108,7 @@ function rfTick(){if(!RF||!RF.run)return;const now=performance.now();RF.left-=no
 function drawRenfo(){if(!RF||!RF.steps.length)return;const s=rfStep()||{n:'',d:0,c:''},nEx=RF.steps.filter(x=>!x.rest).length,cur=RF.steps.slice(0,RF.i+1).filter(x=>!x.rest).length;
   const left=RF.left||s.d*1000;
   $('rfPh').textContent=s.rest?'':(s.ph||'');$('rfName').textContent=s.n;$('rfCue').textContent=s.c||'';$('rfName').classList.toggle('rest',!!s.rest);
-  $('rfLoad').textContent=s.p&&!s.rest?(s.p==='L'?'Paire lourde':'Paire légère'):'';$('rfLoad').hidden=!(s.p&&!s.rest);
+  $('rfSay').hidden=!s.c||!!s.rest||!$('rfStart').hidden;$('rfLoad').textContent=s.p&&!s.rest?(s.p==='L'?'Paire lourde':'Paire légère'):'';$('rfLoad').hidden=!(s.p&&!s.rest);
   $('rfClock').textContent=mmss(Math.max(0,Math.ceil(left/1000)));$('rfCount').textContent=`Exercice ${Math.max(1,cur)} sur ${nEx}`;
   const nx=rfNextEx(RF.i+1);$('rfNext').innerHTML=nx?`Ensuite : <b>${esc(nx.n)}</b>`:'Dernier exercice';
   const tot=RF.steps.reduce((a,x)=>a+x.d,0),done=RF.steps.slice(0,RF.i).reduce((a,x)=>a+x.d,0)+(s.d-Math.max(0,left/1000));$('rfBar').style.width=Math.min(100,done/tot*100)+'%';
@@ -1133,6 +1134,7 @@ function bindRenfoPlayer(){
   $('rfAbYes').onclick=()=>{$('rfAb').hidden=true;rfExit()};
   for(const b of document.querySelectorAll('#rfEnd [data-fl]'))b.onclick=()=>{rfSave(b.dataset.fl,true);rfExit()};
   $('rfPainOk').onclick=()=>{$('rfPainP').hidden=true;rfExit()};
+  $('rfSay').onclick=()=>{const s=rfStep();if(!s||!s.c)return;if(!voiceOn){voiceOn=true;try{localStorage.setItem(VK,'1')}catch(e){}$('rfVoice').textContent='Voix : oui'}speak(s.n+'. '+s.c,true)};
   $('rfVoice').onclick=()=>{voiceOn=!voiceOn;try{localStorage.setItem(VK,voiceOn?'1':'0')}catch(e){}$('rfVoice').textContent='Voix : '+(voiceOn?'oui':'non');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}}}
 
 bindRenfoPlayer();window.__rfDbg={renfoDur,renfoSteps,get RF(){return RF},rfGo};
