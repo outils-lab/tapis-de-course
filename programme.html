@@ -1098,7 +1098,8 @@ function rfNextEx(j){for(let x=j;x<RF.steps.length;x++)if(!RF.steps[x].rest)retu
 function rfAnnounce(){const s=rfStep();if(!s)return;
   if(s.load)speak(`${s.n}, ${s.d} secondes.`,true);
   else if(s.rest){const nx=rfNextEx(RF.i+1);speak(s.d>=20?`Repos, ${s.d} secondes.${nx?' Ensuite : '+nx.n+'.':''}`:(nx?'Ensuite : '+nx.n+'.':'Repos.'),true)}
-  else speak(`${s.n}, ${s.d} secondes${s.p?', avec '+PAIR[s.p]:''}. ${s.c}`,true)}
+  else{RF.seen=RF.seen||new Set();const first=!RF.seen.has(s.n);RF.seen.add(s.n);speak(`${s.n}, ${s.d} secondes${s.p?', avec '+PAIR[s.p]:''}.${first?' '+s.c:''}`,true)}}
+/* La consigne complète n'est lue qu'au premier passage ; ensuite, juste le nom (elle reste affichée à l'écran). */
 function rfGo(i){RF.i=i;const s=rfStep();if(!s){rfDone();return}RF.left=s.d*1000;RF.t0=performance.now();RF.beeped=0;rfAnnounce();drawRenfo()}
 function rfTick(){if(!RF||!RF.run)return;const now=performance.now();RF.left-=now-RF.t0;RF.t0=now;const sec=Math.ceil(RF.left/1000);
   if(sec<=3&&sec>0&&RF.beeped!==sec){RF.beeped=sec;beep(660,.12)}
